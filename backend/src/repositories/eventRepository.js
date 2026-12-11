@@ -1,8 +1,5 @@
 const pool = require('../db/pool');
-
-const eventColumns = `id, event_code AS "eventCode", name, venue, category,
-  event_date AS "eventDate", ticket_price AS "ticketPrice",
-  seats_available AS "seatsAvailable", created_at AS "createdAt"`;
+const { eventColumns } = require('./eventColumns');
 
 function substringPattern(value) {
   return '%' + value.replace(/[\\%_]/g, '\\$&') + '%';
@@ -40,7 +37,7 @@ async function searchEvents({ name, venue, category, startDate, endDate, minPric
   }
 
   const { rows } = await pool.query(
-    `SELECT ${eventColumns} FROM events WHERE ${conditions.join(' AND ')} ORDER BY event_date ASC, id ASC`,
+    `SELECT ${eventColumns} FROM events e WHERE ${conditions.join(' AND ')} ORDER BY event_date ASC, id ASC`,
     values,
   );
   return rows;
@@ -52,7 +49,7 @@ function listUpcomingEvents() {
 
 async function createEvent({ eventCode, name, venue, category, eventDate, ticketPrice, seatsAvailable }) {
   const { rows: [event] } = await pool.query(
-    `INSERT INTO events (event_code, name, venue, category, event_date, ticket_price, seats_available)
+    `INSERT INTO events AS e (event_code, name, venue, category, event_date, ticket_price, seats_available)
      VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING ${eventColumns}`,
     [eventCode, name, venue, category, eventDate, ticketPrice, seatsAvailable],
@@ -62,7 +59,7 @@ async function createEvent({ eventCode, name, venue, category, eventDate, ticket
 
 async function updateEvent(id, { eventCode, name, venue, category, eventDate, ticketPrice, seatsAvailable }) {
   const { rows: [event] } = await pool.query(
-    `UPDATE events
+    `UPDATE events AS e
      SET event_code = $1, name = $2, venue = $3, category = $4,
          event_date = $5, ticket_price = $6, seats_available = $7
      WHERE id = $8
@@ -79,7 +76,7 @@ async function deleteEvent(id) {
 
 async function addSeats(id, seats) {
   const { rows: [event] } = await pool.query(
-    `UPDATE events SET seats_available = seats_available + $1
+    `UPDATE events AS e SET seats_available = seats_available + $1
      WHERE id = $2 RETURNING ${eventColumns}`,
     [seats, id],
   );
@@ -90,7 +87,7 @@ async function reserveSeats(client, id, tickets) {
   const { rows: [event] } = await client.query(
     `UPDATE events SET seats_available = seats_available - $1
      WHERE id = $2 AND seats_available >= $1 AND event_date > NOW()
-     RETURNING *`,
+     RETURNING ticket_price AS "ticketPrice"`,
     [tickets, id],
   );
   return event;

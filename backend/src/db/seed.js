@@ -2,6 +2,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const bcrypt = require('bcryptjs');
 const pool = require('./pool');
+const withTransaction = require('./withTransaction');
 
 const demoUsers = [
   { name: 'Demo Admin', email: 'admin@example.com', password: 'DemoAdmin123!', role: 'ADMIN' },
@@ -29,10 +30,7 @@ async function seed() {
     [name, email, await bcrypt.hash(password, 12), role]
   )));
 
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-
+  await withTransaction(async (client) => {
     for (const values of users) {
       await client.query(
         `INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4)
@@ -49,15 +47,8 @@ async function seed() {
         values,
       );
     }
-
-    await client.query('COMMIT');
-    console.log('Demo seed complete');
-  } catch (error) {
-    await client.query('ROLLBACK');
-    throw error;
-  } finally {
-    client.release();
-  }
+  });
+  console.log('Demo seed complete');
 }
 
 seed().finally(() => pool.end()).catch((error) => {

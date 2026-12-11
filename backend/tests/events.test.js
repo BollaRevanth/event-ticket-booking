@@ -58,6 +58,22 @@ describe('Event authentication', () => {
   });
 });
 
+describe('Event route IDs', () => {
+  test('rejects a nonnumeric ID before updating an event', async () => {
+    const admin = await loginAs('ADMIN');
+    const response = await admin.put('/api/events/not-a-number').send(eventPayload).expect(400);
+
+    expect(response.body).toEqual({ error: expect.stringMatching(/^id:/) });
+  });
+
+  test('rejects an out-of-range ID before deleting an event', async () => {
+    const admin = await loginAs('ADMIN');
+    const response = await admin.delete('/api/events/2147483648').expect(400);
+
+    expect(response.body).toEqual({ error: expect.stringMatching(/^id:/) });
+  });
+});
+
 describe('POST /api/events', () => {
   test('creates an event as an admin and stores its normalized event code', async () => {
     const admin = await loginAs('ADMIN');

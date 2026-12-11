@@ -1,7 +1,7 @@
 const { z } = require('zod');
 
 const requiredText = z.string().trim().min(1);
-const createEventSchema = z.object({
+const eventBodySchema = z.object({
   eventCode: z.string().refine((value) => value.trim().length > 0, {
     message: 'Event code is required',
   }),
@@ -11,12 +11,6 @@ const createEventSchema = z.object({
   eventDate: z.iso.datetime({ offset: true }),
   ticketPrice: z.number().min(0).max(99999999.99).multipleOf(0.01),
   seatsAvailable: z.int32().min(0),
-});
-
-const updateEventSchema = createEventSchema;
-
-const eventIdSchema = z.object({
-  id: z.string().regex(/^\d+$/).transform(Number).pipe(z.int32().positive()),
 });
 
 const searchText = requiredText.refine((value) => !value.includes('\0'), 'Invalid search text');
@@ -43,4 +37,4 @@ const eventSearchSchema = z.object({
   maxPrice: searchPrice.optional(),
 });
 
-module.exports = { createEventSchema, updateEventSchema, eventIdSchema, eventSearchSchema };
+module.exports = { eventBodySchema, eventSearchSchema };

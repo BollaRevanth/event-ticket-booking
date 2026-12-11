@@ -16,18 +16,18 @@ async function register({ name, email, password }) {
 async function login({ email, password }) {
   const record = await userRepository.findByEmail(email);
 
-  if (!record || !(await bcrypt.compare(password, record.password_hash))) {
+  if (!record || !(await bcrypt.compare(password, record.passwordHash))) {
     throw new AppError('Invalid email or password', 401);
   }
 
-  const { id, name, role } = record;
+  const { id, name, email: userEmail, role } = record;
   const token = jwt.sign({}, JWT_SECRET, {
     algorithm: JWT_ALGORITHM,
     subject: String(id),
     expiresIn: TOKEN_TTL_SECONDS,
   });
 
-  return { token, user: { id, name, email: record.email, role } };
+  return { token, user: { id, name, email: userEmail, role } };
 }
 
 async function getAuthenticatedUser(token) {

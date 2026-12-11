@@ -1,25 +1,25 @@
-const pool = require('../db/pool');
+const withTransaction = require('../db/withTransaction');
 const bookingRepository = require('../repositories/bookingRepository');
 const eventRepository = require('../repositories/eventRepository');
 const AppError = require('../utils/AppError');
 
-const eventStartedMessage = 'Cannot cancel a booking after the event has started';
+const EVENT_STARTED_MESSAGE = 'Cannot cancel a booking after the event has started';
+const SEAT_LIMIT_MESSAGE = 'Seat count exceeds the supported limit';
+
+function translateRangeError(error, message) {
+  return error.code === '22003' ? new AppError(message, 400) : error;
+}
 
 async function addSeats(eventId, seats) {
-  let event;
   try {
-    event = await eventRepository.addSeats(eventId, seats);
-  } catch (error) {
-    if (error.code === '22003') {
-      throw new AppError('Seat count exceeds the supported limit', 400);
+    const event = await eventRepository.addSeats(eventId, seats);
+    if (!event) {
+      throw new AppError('Event not found', 404);
     }
-    throw error;
+    return event;
+  } catch (error) {
+    throw translateRangeError(error, SEAT_LIMIT_MESSAGE);
   }
-
-  if (!event) {
-    throw new AppError('Event not found', 404);
-  }
-  return event;
 }
 
 async function bookingRejection(client, eventId) {
@@ -34,29 +34,19 @@ async function bookingRejection(client, eventId) {
 }
 
 async function bookTickets(eventId, userId, tickets) {
-  const client = await pool.connect();
   try {
-    await client.query('BEGIN');
+    return await withTransaction(async (client) => {
+      const event = await eventRepository.reserveSeats(client, eventId, tickets);
+      if (!event) {
+        throw await bookingRejection(client, eventId);
+      }
 
-    const event = await eventRepository.reserveSeats(client, eventId, tickets);
-    if (!event) {
-      throw await bookingRejection(client, eventId);
-    }
-
-    const booking = await bookingRepository.createBooking(client, {
-      userId, eventId, tickets, ticketPrice: event.ticket_price,
+      return bookingRepository.createBooking(client, {
+        userId, eventId, tickets, ticketPrice: event.ticketPrice,
+      });
     });
-
-    await client.query('COMMIT');
-    return booking;
   } catch (error) {
-    await client.query('ROLLBACK');
-    if (error.code === '22003') {
-      throw new AppError('Booking total exceeds the supported amount', 400);
-    }
-    throw error;
-  } finally {
-    client.release();
+    throw translateRangeError(error, 'Booking total exceeds the supported amount');
   }
 }
 
@@ -64,41 +54,36 @@ function listUserBookings(userId) {
   return bookingRepository.listUserBookings(userId);
 }
 
+function validateCancellation(booking, userId) {
+  if (!booking) {
+    throw new AppError('Booking not found', 404);
+  }
+  if (booking.userId !== userId) {
+    throw new AppError('You can only cancel your own bookings', 403);
+  }
+  if (booking.status === 'cancelled') {
+    throw new AppError('Booking is already cancelled', 400);
+  }
+  if (!booking.upcoming) {
+    throw new AppError(EVENT_STARTED_MESSAGE, 400);
+  }
+}
+
 async function cancelBooking(bookingId, userId) {
-  const client = await pool.connect();
   try {
-    await client.query('BEGIN');
+    return await withTransaction(async (client) => {
+      const booking = await bookingRepository.lockBookingForCancellation(client, bookingId);
+      validateCancellation(booking, userId);
 
-    const booking = await bookingRepository.lockBookingForCancellation(client, bookingId);
-    if (!booking) {
-      throw new AppError('Booking not found', 404);
-    }
-    if (booking.user_id !== userId) {
-      throw new AppError('You can only cancel your own bookings', 403);
-    }
-    if (booking.status === 'cancelled') {
-      throw new AppError('Booking is already cancelled', 400);
-    }
-    if (!booking.upcoming) {
-      throw new AppError(eventStartedMessage, 400);
-    }
-
-    const cancelled = await bookingRepository.markCancelled(client, bookingId);
-    const restored = await eventRepository.restoreSeats(client, booking.event_id, booking.tickets);
-    if (!restored) {
-      throw new AppError(eventStartedMessage, 400);
-    }
-
-    await client.query('COMMIT');
-    return cancelled;
+      const cancelled = await bookingRepository.markCancelled(client, bookingId);
+      const restored = await eventRepository.restoreSeats(client, booking.eventId, booking.tickets);
+      if (!restored) {
+        throw new AppError(EVENT_STARTED_MESSAGE, 400);
+      }
+      return cancelled;
+    });
   } catch (error) {
-    await client.query('ROLLBACK');
-    if (error.code === '22003') {
-      throw new AppError('Seat count exceeds the supported limit', 400);
-    }
-    throw error;
-  } finally {
-    client.release();
+    throw translateRangeError(error, SEAT_LIMIT_MESSAGE);
   }
 }
 

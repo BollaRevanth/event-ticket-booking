@@ -7,10 +7,12 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "seed": "node src/db/seed.js",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "test:coverage": "jest --runInBand --coverage"
   },
   "jest": {
     "testEnvironment": "node",
+    "collectCoverageFrom": ["src/**/*.js"],
     "setupFilesAfterEnv": [
       "<rootDir>/tests/setup.js"
     ]

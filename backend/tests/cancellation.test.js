@@ -127,6 +127,13 @@ describe('POST /api/bookings/:id/cancel', () => {
     expect(response.body.error).toMatch(/\bbooking\b.*\bnot found\b/i);
   });
 
+  test('returns a JSON 400 for a nonnumeric booking ID', async () => {
+    const { client } = await loginUser();
+    const response = await client.post(cancelPath('abc')).expect(400);
+
+    expect(response.body).toEqual({ error: expect.stringMatching(/^id:/) });
+  });
+
   test('rejects another user with 403 without changing the booking or seats', async () => {
     const { userId } = await loginUser();
     const other = await loginUser('another-attendee@example.com');

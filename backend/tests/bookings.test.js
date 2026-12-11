@@ -60,6 +60,16 @@ describe('Booking and seat route access', () => {
       const response = await client.post('/api/events/999999/' + action).send(payload).expect(404);
       expect(response.body.error).toMatch(/\bevent\b.*\bnot found\b/i);
     });
+
+  test.each([
+    ['add-seats', 'not-a-number', 'ADMIN', { seats: 50 }],
+    ['book', '0', 'USER', { tickets: 2 }],
+  ])('POST /api/events/:id/%s returns a JSON 400 for invalid ID %s', async (action, id, role, payload) => {
+    const { client } = await loginAs(role);
+    const response = await client.post('/api/events/' + id + '/' + action).send(payload).expect(400);
+
+    expect(response.body).toEqual({ error: expect.stringMatching(/^id:/) });
+  });
 });
 
 describe('POST /api/events/:id/add-seats', () => {

@@ -1,4 +1,5 @@
 const pool = require('../db/pool');
+const { eventDetailsColumns } = require('./eventColumns');
 
 const bookingColumns = `b.id, b.user_id AS "userId", b.event_id AS "eventId", b.tickets,
   b.total_price AS "totalPrice", b.booked_at AS "bookedAt", b.status`;
@@ -25,8 +26,7 @@ async function hasConfirmedBookings(eventId) {
 
 async function listUserBookings(userId) {
   const { rows } = await pool.query(
-    `SELECT ${bookingColumns}, e.event_code AS "eventCode", e.name, e.venue, e.category,
-            e.event_date AS "eventDate"
+    `SELECT ${bookingColumns}, ${eventDetailsColumns}
      FROM bookings b JOIN events e ON e.id = b.event_id
      WHERE b.user_id = $1
      ORDER BY b.booked_at DESC, b.id DESC`,
@@ -37,7 +37,8 @@ async function listUserBookings(userId) {
 
 async function lockBookingForCancellation(client, bookingId) {
   const { rows: [booking] } = await client.query(
-    `SELECT b.user_id, b.event_id, b.tickets, b.status, e.event_date, e.event_date > NOW() AS upcoming
+    `SELECT b.user_id AS "userId", b.event_id AS "eventId", b.tickets, b.status,
+            e.event_date > NOW() AS upcoming
      FROM bookings b JOIN events e ON e.id = b.event_id
      WHERE b.id = $1
      FOR UPDATE OF b`,
