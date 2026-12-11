@@ -104,7 +104,16 @@ async function findBookingState(client, id) {
   return event;
 }
 
+async function restoreSeats(client, id, tickets) {
+  const { rowCount } = await client.query(
+    `UPDATE events SET seats_available = seats_available + $1
+     WHERE id = $2 AND event_date > NOW()`,
+    [tickets, id],
+  );
+  return rowCount > 0;
+}
+
 module.exports = {
   listUpcomingEvents, searchEvents, createEvent, updateEvent, deleteEvent,
-  addSeats, reserveSeats, findBookingState,
+  addSeats, reserveSeats, findBookingState, restoreSeats,
 };

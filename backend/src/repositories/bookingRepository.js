@@ -1,11 +1,13 @@
 const pool = require('../db/pool');
 
+const bookingColumns = `b.id, b.user_id AS "userId", b.event_id AS "eventId", b.tickets,
+  b.total_price AS "totalPrice", b.booked_at AS "bookedAt", b.status`;
+
 async function createBooking(client, { userId, eventId, tickets, ticketPrice }) {
   const { rows: [booking] } = await client.query(
-    `INSERT INTO bookings (user_id, event_id, tickets, total_price, status)
+    `INSERT INTO bookings AS b (user_id, event_id, tickets, total_price, status)
      VALUES ($3, $4, $1::integer, ($1::integer * $2::numeric), 'confirmed')
-     RETURNING id, user_id AS "userId", event_id AS "eventId", tickets,
-               total_price AS "totalPrice", booked_at AS "bookedAt", status`,
+     RETURNING ${bookingColumns}`,
     [tickets, ticketPrice, userId, eventId],
   );
   return booking;
@@ -21,4 +23,38 @@ async function hasConfirmedBookings(eventId) {
   return hasBookings;
 }
 
-module.exports = { createBooking, hasConfirmedBookings };
+async function listUserBookings(userId) {
+  const { rows } = await pool.query(
+    `SELECT ${bookingColumns}, e.event_code AS "eventCode", e.name, e.venue, e.category,
+            e.event_date AS "eventDate"
+     FROM bookings b JOIN events e ON e.id = b.event_id
+     WHERE b.user_id = $1
+     ORDER BY b.booked_at DESC, b.id DESC`,
+    [userId],
+  );
+  return rows;
+}
+
+async function lockBookingForCancellation(client, bookingId) {
+  const { rows: [booking] } = await client.query(
+    `SELECT b.user_id, b.event_id, b.tickets, b.status, e.event_date, e.event_date > NOW() AS upcoming
+     FROM bookings b JOIN events e ON e.id = b.event_id
+     WHERE b.id = $1
+     FOR UPDATE OF b`,
+    [bookingId],
+  );
+  return booking;
+}
+
+async function markCancelled(client, bookingId) {
+  const { rows: [booking] } = await client.query(
+    `UPDATE bookings AS b SET status = 'cancelled' WHERE b.id = $1
+     RETURNING ${bookingColumns}`,
+    [bookingId],
+  );
+  return booking;
+}
+
+module.exports = {
+  createBooking, hasConfirmedBookings, listUserBookings, lockBookingForCancellation, markCancelled,
+};
