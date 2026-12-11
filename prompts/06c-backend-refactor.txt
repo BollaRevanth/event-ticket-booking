@@ -1,0 +1,9 @@
+Step 6C (REFACTOR phase ONLY — plain JS only, follow AGENTS.md strictly):\
+Review all files under \`backend/src/\` and refactor cleanly for readability, modularity, and zero duplication WITHOUT breaking any existing tests:\
+\- Extract a small \`withTransaction(callback)\` helper (e.g., in \`backend/src/db/pool.js\` or \`backend/src/utils/withTransaction.js\`) to eliminate duplicated \`BEGIN\` / \`COMMIT\` / \`ROLLBACK\` / \`client.release()\` boilerplate across booking and cancellation services.\
+\- Ensure consistent row-to-API camelCase mappers across repositories and keep every function small and focused.\
+\- Verify invalid route \`:id\` params (e.g., \`/api/events/not-a-number\`, \`/api/bookings/abc/cancel\`) return a clean JSON \`400\` instead of a PostgreSQL \`500\` error (add focused tests if not already covered).\
+\- Verify \`backend/package.json\` has clean scripts (\`dev\`, \`start\`, \`seed\`, \`test\`, \`test:coverage\`) and that \`backend/src/db/seed.js\` is idempotent and ready to run.\
+\- Remove any dead code, unused variables, or noisy comments.\
+\
+Run \`npm test\` and \`npx jest --runInBand --coverage\` to prove ALL tests stay green and show our backend test coverage. Summarize every refactor you made in plain English, then give me the exact \`git add\` and \`git commit\` command using a \`refactor:\` commit message with two blank lines and the \`Co-authored-by: OpenAI Codex \<codex@openai.com>\` trailer.

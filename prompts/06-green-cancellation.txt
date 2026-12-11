@@ -1,0 +1,15 @@
+Step 6 (GREEN phase — plain JS only, follow AGENTS.md strictly):\
+Implement the minimal clean code to make all tests in \`backend/tests/cancellation.test.js\` pass (while keeping all previous suites green):\
+\- \`GET /api/bookings/me\` (\`authenticate\`): query \`bookings\` joined with \`events\` for \`req.user.id\`, ordered by \`booked_at DESC\`, returning event details (\`eventCode\`, \`name\`, \`venue\`, \`category\`, \`eventDate\`), \`tickets\`, \`totalPrice\`, \`bookedAt\`, and \`status\`.\
+\- \`POST /api/bookings/:id/cancel\` (\`authenticate\`): wrap inside a PostgreSQL transaction (\`BEGIN\` / \`COMMIT\` / \`ROLLBACK\` with \`client.release()\` in \`finally\`):\
+&#x20; 1\. Lock the booking row with \`SELECT ... FROM bookings ... FOR UPDATE\` (fetching the related event's \`event_date\` and evaluating \`event_date > NOW()\` in SQL) so two simultaneous cancel requests serialize and cannot double-restore seats.\
+&#x20; 2\. Validate in order and throw clear \`AppError\`s:\
+&#x20;    \- 404 if booking does not exist\
+&#x20;    \- 403 if \`booking.user_id !== req.user.id\`\
+&#x20;    \- 400 if booking is already \`'cancelled'\`\
+&#x20;    \- 400 if the event has already started (\`event_date <= NOW()\`)\
+&#x20; 3\. Update booking \`status = 'cancelled'\` and restore seats via \`UPDATE events SET seats_available = seats_available + $1 WHERE id = $2\`.\
+&#x20; 4\. Commit and return 200 with the updated booking (and updated event seats if expected by tests).\
+\- Keep clean separation across \`repositories/bookingRepository.js\`, \`services/bookingService.js\`, \`controllers/bookingController.js\`, and create \`routes/bookingRoutes.js\`, mounting \`/api/bookings\` in \`backend/src/app.js\`.\
+\
+Run \`npm test\` to verify ALL test suites pass (GREEN), including the concurrent double-cancel test. Explain how \`SELECT ... FOR UPDATE\` prevents the double-refund race condition in simple English, then give me the exact \`git add\` and \`git commit\` command with two blank lines and the \`Co-authored-by: OpenAI Codex \<codex@openai.com>\` trailer.

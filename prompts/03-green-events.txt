@@ -1,0 +1,9 @@
+Step 3 (GREEN phase — plain JS only, follow AGENTS.md strictly):\
+Implement Events CRUD cleanly to make all tests in \`backend/tests/events.test.js\` pass:\
+\- \`validators/eventValidator.js\` (Zod schemas for create and update, rejecting negative price/seats and missing/invalid fields)\
+\- \`repositories/eventRepository.js\` (parameterized SQL queries only; \`GET /api/events\` must filter \`event_date > NOW()\` and sort chronologically)\
+\- \`services/eventService.js\` (normalize \`eventCode\` with \`trim().toUpperCase()\`, enforce case-insensitive uniqueness on create and update while allowing an event to keep its own code, and return clear 404/409 \`AppError\`s)\
+\- \`controllers/eventController.js\` and \`routes/eventRoutes.js\` (all routes require \`authenticate\`; \`POST\`, \`PUT\`, and \`DELETE\` also require \`requireAdmin\`)\
+\- Mount \`/api/events\` in \`backend/src/app.js\`.\
+\
+Run \`npm test\` to verify ALL tests pass (GREEN). Explain each layer and why we use PostgreSQL \`NOW()\` in simple English, then give me the exact \`git add\` and \`git commit\` command with two blank lines and the \`Co-authored-by: OpenAI Codex \<codex@openai.com>\` trailer.

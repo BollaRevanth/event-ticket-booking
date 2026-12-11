@@ -1,0 +1,15 @@
+Step 7C (Admin Event Management Dashboard — plain JS only, follow AGENTS.md strictly, NO TypeScript):\
+Replace the \`/admin\` placeholder page with a clean, responsive Admin Dashboard wired to our backend API (always using \`client.js\` with \`credentials: 'include'\`, accessible only to \`role === 'ADMIN'\` via \`AdminRoute\`):\
+\- Extend \`frontend/src/api/eventsApi.js\` with \`createEvent\`, \`updateEvent\`, \`deleteEvent\`, and \`addSeats\` (\`POST /api/events\`, \`PUT /api/events/:id\`, \`DELETE /api/events/:id\`, \`POST /api/events/:id/add-seats\`).\
+\- Build \`AdminDashboardPage\` (\`/admin\`) with clean reusable components (e.g., \`EventFormModal\` / \`AdminEventForm\` and \`AddSeatsModal\` or clean inline panels):\
+&#x20; \- \*\*Events Management Table/List:\*\* Displays all upcoming events with \`eventCode\`, \`name\`, \`category\`, \`venue\`, formatted \`eventDate\`, \`ticketPrice\`, \`seatsAvailable\`, and clear action buttons (\`Edit\`, \`Add Seats\`, \`Delete\`).\
+&#x20; \- \*\*Create Event Form:\*\* Fields for \`eventCode\`, \`name\`, \`venue\`, \`category\`, \`eventDate\` (clean \`datetime-local\` input converted properly to ISO string), \`ticketPrice\`, and \`seatsAvailable\`. Validates client-side, trims/uppercases \`eventCode\` preview, submits \`POST /api/events\`, updates the list immediately, and displays backend errors cleanly (e.g., \`409\` duplicate \`eventCode\`).\
+&#x20; \- \*\*Edit Event Form:\*\* Pre-populates existing event fields, converts stored ISO \`eventDate\` cleanly for \`datetime-local\`, submits \`PUT /api/events/:id\`, updates the row in place, and surfaces any \`409\` or \`400\` errors clearly.\
+&#x20; \- \*\*Add Seats Action:\*\* Accepts a positive whole integer (\`>= 1\`), submits \`POST /api/events/:id/add-seats\`, and updates \`seatsAvailable\` immediately without a full page reload.\
+&#x20; \- \*\*Delete Event Action:\*\* Requires a confirmation prompt before calling \`DELETE /api/events/:id\`, removes the event on success, and displays a clear error banner if the backend rejects deletion with \`409 Conflict\` (when active confirmed bookings exist).\
+\- Add focused Vitest + React Testing Library tests in \`frontend/\` covering:\
+&#x20; \- Regular (\`USER\`) role is blocked from \`/admin\`\
+&#x20; \- Admin can create an event, add seats to an event, and delete an event\
+&#x20; \- Backend conflict errors (e.g., duplicate \`eventCode\` or \`409\` delete blocked by active bookings) render cleanly in the UI\
+\
+Run \`npm test\` and \`npm run build\` inside \`frontend/\` to prove ALL frontend tests and the production build pass. Briefly explain how \`datetime-local\` conversion and optimistic/response-driven state updates work, then give me the exact \`git add\` and \`git commit\` command with two blank lines and the \`Co-authored-by: OpenAI Codex \<codex@openai.com>\` trailer.

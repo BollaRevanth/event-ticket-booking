@@ -1,0 +1,17 @@
+Step 7A (Frontend Scaffold & Auth UI — plain JS only, follow AGENTS.md strictly, NO TypeScript):\
+Replace \`frontend/.gitkeep\` with a clean React + Vite + Tailwind CSS SPA inside \`frontend/\`:\
+\- Configure \`vite.config.js\` with a dev server proxy forwarding \`/api\` to \`http\://localhost:5000\` (so browser cookie auth works seamlessly with zero CORS headaches).\
+\- Create \`frontend/src/api/client.js\` using \`fetch\` with \`credentials: 'include'\` on every request (NEVER store JWTs in \`localStorage\` or \`sessionStorage\`). Parse JSON cleanly and surface backend error messages consistently.\
+\- Create \`frontend/src/context/AuthContext.jsx\` that hydrates the current user on app load via \`GET /api/auth/me\`, and exposes \`user\`, \`loading\`, \`login\`, \`register\`, and \`logout\`.\
+\- Set up React Router (\`react-router-dom\`) with:\
+&#x20; \- \`ProtectedRoute\` (redirects unauthenticated users to \`/login\`)\
+&#x20; \- \`AdminRoute\` (restricts admin pages to \`role === 'ADMIN'\`)\
+&#x20; \- Clean responsive \`Navbar\` showing brand title, navigation links (Events, My Bookings, and Admin Dashboard for admins only), current user name/role badge, and Logout button.\
+&#x20; \- Polished, clean \`LoginPage\` and \`RegisterPage\` with inline validation, loading/disabled submit states, clear backend error banners, and a subtle demo-credentials hint (matching \`backend/src/db/seed.js\`) so reviewers can test Admin and User flows in one click.\
+&#x20; \- Placeholder pages for \`/events\`, \`/bookings\`, and \`/admin\` so routes work cleanly until Steps 7B and 7C.\
+\- Set up Vitest + React Testing Library (\`jsdom\`) in \`frontend/\` and write focused tests verifying:\
+&#x20; \- Unauthenticated users are redirected to \`/login\`\
+&#x20; \- Login form submits credentials and displays API errors cleanly\
+&#x20; \- Register form validates inputs and submits cleanly\
+\
+Run \`npm test\` and \`npm run build\` inside \`frontend/\` to prove tests and production build both pass. Explain how \`credentials: 'include'\` + the Vite \`/api\` proxy works with our \`HttpOnly\` cookies in plain English, then give me the exact \`git add\` and \`git commit\` command with two blank lines and the \`Co-authored-by: OpenAI Codex \<codex@openai.com>\` trailer.

@@ -1,0 +1,12 @@
+Step 5 (RED phase ONLY — plain JS only, follow AGENTS.md strictly):\
+Do NOT write any booking or add-seats implementation code yet. Write ONLY failing Jest + Supertest tests in \`backend/tests/bookings.test.js\` covering EVERY booking & seat business rule:\
+\- Unauthenticated requests to \`POST /api/events/:id/add-seats\` and \`POST /api/events/:id/book\` return 401; unknown event IDs return 404\
+\- \`POST /api/events/:id/add-seats\`: Admin adds \`{ "seats": 50 }\` (200, \`seatsAvailable\` increases by 50); regular user gets 403; invalid values (\`0\`, \`-5\`, \`2.5\`, non-numbers) are rejected with 400\
+\- \`POST /api/events/:id/book\`: authenticated user books \`{ "tickets": 2 }\`, returns 201, decreases \`seatsAvailable\` by 2, and stores booking with \`userId\`, \`eventId\`, \`tickets\`, exact \`totalPrice\` (explicitly test \`19.99 \* 3 === 59.97\` to verify no JS floating-point bug), \`bookedAt\`, and status \`'confirmed'\`\
+\- Ticket count validation: rejects \`0\`, \`-2\`, \`1.5\`, non-numbers, and counts exceeding \`seatsAvailable\` with a clear 400 error AND verifies \`seatsAvailable\` is unchanged in the DB\
+\- Past event rule: rejects booking an event whose \`eventDate\` is in the past (\`<= NOW()\`) with 400\
+\- Price snapshot rule: updating an event's \`ticketPrice\` via \`PUT /api/events/:id\` AFTER a booking is created does NOT alter the stored \`totalPrice\` on the existing booking\
+\- Safe delete rule: \`DELETE /api/events/:id\` is rejected with \`409 Conflict\` when the event has an active \`confirmed\` booking\
+\- Concurrency safety test: firing two simultaneous \`Promise.all\` booking requests for the last remaining seats lets only ONE succeed (201), rejects the other (400), and guarantees \`seatsAvailable\` never drops below 0\
+\
+Run \`npm test\` to confirm the existing suites stay green and \`bookings.test.js\` fails (RED). Explain each edge case simply and give me the exact \`git add\` and \`git commit\` command with two blank lines and the \`Co-authored-by: OpenAI Codex \<codex@openai.com>\` trailer.

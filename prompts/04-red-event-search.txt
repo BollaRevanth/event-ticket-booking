@@ -1,0 +1,11 @@
+Step 4 (RED phase ONLY — plain JS only, follow AGENTS.md strictly):\
+Do NOT write Events Search implementation code yet. Write ONLY failing Jest + Supertest tests in \`backend/tests/eventSearch.test.js\` covering:\
+\- Requires authentication (401 without token)\
+\- Search by partial \`name\` (case-insensitive)\
+\- Filter by \`venue\` (case-insensitive partial match) and \`category\`\
+\- Filter by date range (\`startDate\`, \`endDate\`)\
+\- Filter by price range (\`minPrice\`, \`maxPrice\`)\
+\- Combining multiple filters together\
+\- Rejects invalid numeric/date query params (400 via Zod)\
+\
+Run \`npm test\` to confirm the new tests fail (RED). Explain the test cases simply and give me the exact \`git add\` and \`git commit\` command with two blank lines and the \`Co-authored-by: OpenAI Codex \<codex@openai.com>\` trailer.

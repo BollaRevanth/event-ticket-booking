@@ -1,0 +1,10 @@
+Step 3 (RED phase ONLY — plain JS only, follow AGENTS.md strictly):\
+Do NOT write Events implementation code yet. Write ONLY failing Jest + Supertest tests in \`backend/tests/events.test.js\` covering:\
+\- All \`/api/events\` routes reject unauthenticated requests (401)\
+\- \`POST /api/events\`: Admin creates an event (201), \`eventCode\` is normalized (trimmed & uppercased); regular user gets 403; invalid fields (negative price/seats, missing fields) return 400 via Zod\
+\- \`POST /api/events\`: rejects duplicate \`eventCode\` case-insensitively (e.g., \`"con-101"\` conflicts with \`"CON-101"\`) with 409 and a clear error message\
+\- \`GET /api/events\`: returns ONLY upcoming events (\`event_date > NOW()\`), excluding past events, sorted chronologically\
+\- \`PUT /api/events/:id\`: Admin updates event details (200); updating an event while keeping its own \`eventCode\` succeeds; changing \`eventCode\` to another existing event's code fails with 409; regular user gets 403; unknown ID returns 404\
+\- \`DELETE /api/events/:id\`: Admin deletes an event with no confirmed bookings (200); regular user gets 403; unknown ID returns 404\
+\
+Run \`npm test\` to confirm the new tests fail (RED). Explain the test cases simply and give me the exact \`git add\` and \`git commit\` command with two blank lines and the \`Co-authored-by: OpenAI Codex \<codex@openai.com>\` trailer.

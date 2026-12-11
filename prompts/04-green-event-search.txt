@@ -1,0 +1,7 @@
+Step 4 (GREEN phase — plain JS only, follow AGENTS.md strictly):\
+Implement \`GET /api/events/search\` cleanly to make all tests in \`backend/tests/eventSearch.test.js\` pass:\
+\- Add a Zod query schema in \`validators/eventValidator.js\` (and ensure \`middleware/validate.js\` cleanly validates \`req.query\` for \`name\`, \`venue\`, \`category\`, \`startDate\`, \`endDate\`, \`minPrice\`, \`maxPrice\`, rejecting invalid numbers or dates with 400).\
+\- Add a parameterized search query in \`repositories/eventRepository.js\` using dynamic \`$1, $2, ...\` placeholders (zero string interpolation of user values) with case-insensitive \`ILIKE\` matching for \`name\`/\`venue\`, exact/case-insensitive category matching, and date/price range filters.\
+\- Wire it through \`services/eventService.js\`, \`controllers/eventController.js\`, and \`routes/eventRoutes.js\` — register \`GET /search\` BEFORE any \`/:id\` route and protect it with \`authenticate\`.\
+\
+Run \`npm test\` to verify ALL test suites pass (GREEN). Explain how the parameterized dynamic SQL query prevents SQL injection and why route order matters in plain English, then give me the exact \`git add\` and \`git commit\` command with two blank lines and the \`Co-authored-by: OpenAI Codex \<codex@openai.com>\` trailer.

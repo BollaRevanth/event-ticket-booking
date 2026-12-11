@@ -1,0 +1,9 @@
+Step 2 (GREEN phase — plain JS only, follow AGENTS.md strictly):\
+Implement the minimal clean code to make all 16 tests in \`backend/tests/auth.test.js\` pass:\
+\- \`validators/authValidator.js\` (Zod schemas for register & login)\
+\- \`middleware/rateLimiter.js\` (\`express-rate-limit\` on \`/api/auth/\*\`, skipped when \`NODE_ENV === 'test'\`)\
+\- \`middleware/authMiddleware.js\` (\`authenticate\` accepting either \`req.cookies.token\` or \`Authorization: Bearer \<token>\`, plus \`requireAdmin\`)\
+\- \`repositories/userRepository.js\`, \`services/authService.js\`, \`controllers/authController.js\`, \`routes/authRoutes.js\`\
+\- \`backend/src/db/seed.js\` (idempotent seed script creating 1 demo Admin, 1 demo User, and 6 varied upcoming events across concert, conference, sports, and theatre categories).\
+\
+Run \`npm test\` to prove ALL tests pass (GREEN). Explain how cookie + Bearer JWT auth and \`requireAdmin\` work in plain English, and give me the exact \`git add\` and \`git commit\` command with two blank lines and the \`Co-authored-by: OpenAI Codex \<codex@openai.com>\` trailer.

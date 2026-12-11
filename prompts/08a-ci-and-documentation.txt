@@ -1,0 +1,14 @@
+Step 8A (Final CI & Documentation Polish — plain JS only, follow AGENTS.md strictly):\
+1\. Check \`.github/workflows/ci.yml\` and ensure GitHub Actions runs BOTH:\
+&#x20;  \- Backend job: spins up a PostgreSQL 17 service container, creates \`event_booking_test\`, installs \`backend/\` dependencies, and runs \`npm test\` (Jest + Supertest).\
+&#x20;  \- Frontend job: installs \`frontend/\` dependencies, runs \`npm test\` (Vitest), and runs \`npm run build\` (Vite production build).\
+2\. Write a clean, comprehensive root \`README.md\` covering:\
+&#x20;  \- Project overview & tech stack (Node.js/Express CommonJS, PostgreSQL, Jest + Supertest, React + Vite + Tailwind + Vitest)\
+&#x20;  \- Key engineering & architecture decisions (HttpOnly cookie JWT with Bearer fallback, parameterized SQL & 6 targeted indexes, atomic seat deduction + \`SELECT ... FOR UPDATE\` concurrency protection, PostgreSQL \`NOW()\` & \`NUMERIC(10,2)\` precision, safe event deletion guard)\
+&#x20;  \- Exact quick-start instructions (\`docker compose up -d\`, \`.env\` setup, \`npm run seed\`, starting backend & frontend) and the seeded demo Admin + User credentials from \`backend/src/db/seed.js\`\
+&#x20;  \- Complete API reference table (method, endpoint, auth/role, purpose)\
+&#x20;  \- How to run backend tests, coverage, and frontend tests\
+&#x20;  \- A concise \*\*My AI Usage\*\* section explaining honestly how I directed OpenAI Codex with \`AGENTS.md\`, enforced Red -> Green -> Refactor TDD commits, reviewed/verified every step, and included all raw unedited prompts in \`prompts/\`\
+3\. Verify \`.gitignore\` ignores \`.env\`, \`node_modules/\`, \`coverage/\`, and \`frontend/dist/\`. Do NOT modify application logic unless a test fails.\
+\
+Run BOTH \`backend\` tests (\`npm test\`) and \`frontend\` tests (\`npm test\` and \`npm run build\`) to confirm everything is 100% green, then give me the exact \`git add\` and \`git commit\` command with two blank lines and the \`Co-authored-by: OpenAI Codex \<codex@openai.com>\` trailer.

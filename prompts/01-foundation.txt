@@ -1,0 +1,15 @@
+We are building a full-stack Event Ticket Booking System. Follow AGENTS.md strictly (plain JavaScript CommonJS, Express, PostgreSQL with \`pg\`, Zod, Jest + Supertest — NO TypeScript, NO Prisma, NO Redis).\
+\
+Do ONLY Step 1 right now:\
+1\. Create a monorepo layout with \`backend/\`, \`frontend/\`, root \`.gitignore\`, and \`docker-compose.yml\` running PostgreSQL with an init script that creates both \`event_booking\` and \`event_booking_test\` databases.\
+2\. Initialize \`backend/package.json\` with dependencies: \`express\`, \`pg\`, \`bcryptjs\`, \`jsonwebtoken\`, \`cookie-parser\`, \`cors\`, \`helmet\`, \`express-rate-limit\`, \`zod\`, \`dotenv\`, and devDependencies: \`jest\`, \`supertest\`, \`nodemon\`.\
+3\. Create \`backend/src/db/schema.sql\` with:\
+&#x20;  \- \`users\` (\`id\`, \`name\`, \`email UNIQUE\`, \`password_hash\`, \`role DEFAULT 'USER'\`, \`created_at\`)\
+&#x20;  \- \`events\` (\`id\`, \`event_code\`, \`name\`, \`venue\`, \`category\`, \`event_date TIMESTAMPTZ\`, \`ticket_price NUMERIC(10,2) CHECK >= 0\`, \`seats_available INTEGER CHECK >= 0\`, \`created_at\`)\
+&#x20;  \- \`bookings\` (\`id\`, \`user_id FK\`, \`event_id FK ON DELETE RESTRICT\`, \`tickets INTEGER CHECK > 0\`, \`total_price NUMERIC(10,2)\`, \`booked_at TIMESTAMPTZ DEFAULT NOW()\`, \`status CHECK IN ('confirmed', 'cancelled')\`)\
+&#x20;  \- All 6 indexes listed in AGENTS.md (\`LOWER(event_code)\` unique index + the 5 B-tree indexes).\
+4\. Create \`backend/src/config/env.js\` (fail-fast env validation for \`DATABASE_URL\` and \`JWT_SECRET\`), \`backend/src/db/pool.js\`, \`backend/src/utils/AppError.js\`, \`backend/src/utils/asyncHandler.js\`, \`backend/src/middleware/validate.js\` (Zod wrapper), \`backend/src/middleware/errorHandler.js\` (global error handler mapping \`AppError\`, Postgres \`23505\`/\`22P02\`/\`23503\`, JWT errors, malformed JSON, and hiding stack traces in production), \`backend/src/app.js\` (with \`helmet\`, \`cors\` with credentials, \`cookie-parser\`, \`express.json({ limit: '10kb' })\`, \`GET /api/health\`, 404 handler, and \`errorHandler\`), \`backend/src/server.js\` (with graceful \`SIGTERM\`/\`SIGINT\` pool shutdown), and \`backend/.env.example\`.\
+5\. Set up Jest (\`backend/tests/setup.js\` applying \`schema.sql\` and resetting tables cleanly between tests) and add a passing smoke test in \`backend/tests/health.test.js\` covering \`/api/health\` and a 404 route.\
+6\. Create \`.github/workflows/ci.yml\` that runs backend Jest tests against a PostgreSQL service container on every push.\
+\
+Run \`npm test\` in \`backend/\` to verify the smoke test passes. Explain every file simply and give me the exact \`git add\` and \`git commit\` command (with two blank lines + \`Co-authored-by: OpenAI Codex \<codex@openai.com>\`).

@@ -1,0 +1,10 @@
+Step 2 (RED phase ONLY — follow AGENTS.md strictly, plain JS only):\
+Do NOT write any auth implementation code yet. Write ONLY failing Jest + Supertest tests in \`backend/tests/auth.test.js\` covering:\
+\- \`POST /api/auth/register\`: creates a user with role \`'USER'\`, ignores any client-supplied \`role: 'ADMIN'\`, hashes password, returns 201 without \`password_hash\`\
+\- \`POST /api/auth/register\`: rejects duplicate email (409) and invalid/missing fields via Zod (400)\
+\- \`POST /api/auth/login\`: returns 200 with \`{ token, user }\` AND sets an \`HttpOnly\` cookie named \`token\`\
+\- \`POST /api/auth/login\`: rejects wrong password or unknown email (401)\
+\- \`GET /api/auth/me\`: returns logged-in user when authenticated via \`HttpOnly\` cookie OR via \`Authorization: Bearer \<token>\`; returns 401 when unauthenticated\
+\- \`POST /api/auth/logout\`: clears the \`token\` cookie and returns 200\
+\
+Run \`npm test\` to prove the new tests fail (RED). Explain the tests simply and give me the \`git commit\` command with two blank lines and the \`Co-authored-by: OpenAI Codex \<codex@openai.com>\` trailer.

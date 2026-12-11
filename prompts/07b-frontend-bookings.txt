@@ -1,0 +1,17 @@
+Step 7B (Events Browse, Search, Booking & My Bookings — plain JS only, follow AGENTS.md strictly, NO TypeScript):\
+Replace the \`/events\` and \`/bookings\` placeholder pages with clean, responsive, production-quality React + Tailwind UI wired to our backend API (always using \`client.js\` with \`credentials: 'include'\`):\
+\- Add clean API helpers (e.g., \`frontend/src/api/eventsApi.js\` and \`frontend/src/api/bookingsApi.js\`) for \`GET /api/events\`, \`GET /api/events/search\`, \`POST /api/events/:id/book\`, \`GET /api/bookings/me\`, and \`POST /api/bookings/:id/cancel\`.\
+\- Build \`EventsPage\` (\`/events\`):\
+&#x20; \- Loads upcoming events via \`GET /api/events\` with clean loading, empty, and error states.\
+&#x20; \- Multi-filter search bar supporting \`name\`, \`venue\`, \`category\`, \`startDate\`, \`endDate\`, \`minPrice\`, and \`maxPrice\` (calling \`GET /api/events/search\` with only non-empty params), plus a "Clear Filters" button.\
+&#x20; \- Responsive event cards displaying \`eventCode\` badge, \`name\`, \`category\`, \`venue\`, formatted \`eventDate\`, formatted \`ticketPrice\`, and live \`seatsAvailable\` (showing a clear "Sold Out" badge and disabled booking action when \`seatsAvailable === 0\`).\
+&#x20; \- Ticket booking flow (modal or clean inline panel): validates positive whole integer ticket counts (\`1\` to \`seatsAvailable\`), previews the estimated total, submits \`POST /api/events/:id/book\`, updates \`seatsAvailable\` immediately on success, shows a clear confirmation message, and surfaces backend errors (like sold-out concurrency conflicts) gracefully.\
+\- Build \`MyBookingsPage\` (\`/bookings\`):\
+&#x20; \- Loads the logged-in user's bookings via \`GET /api/bookings/me\` with loading, empty, and error states.\
+&#x20; \- Displays event details (\`eventCode\`, \`name\`, \`venue\`, \`category\`, \`eventDate\`), \`tickets\`, \`totalPrice\`, \`bookedAt\`, and clear status badges (\`confirmed\` vs \`cancelled\`).\
+&#x20; \- Shows a "Cancel Booking" button with a confirmation prompt and loading state ONLY for \`confirmed\` upcoming bookings; submits \`POST /api/bookings/:id/cancel\`, updates the booking status to \`cancelled\` in the UI, and displays any backend error clearly.\
+\- Add focused Vitest + React Testing Library tests covering:\
+&#x20; \- Events rendering, applying search filters (\`GET /api/events/search\`), and submitting a booking (updating available seats and displaying errors)\
+&#x20; \- My Bookings rendering and cancelling a confirmed booking\
+\
+Run \`npm test\` and \`npm run build\` inside \`frontend/\` to prove all frontend tests and the production build pass. Briefly explain how state stays in sync after booking and cancellation, then give me the exact \`git add\` and \`git commit\` command with two blank lines and the \`Co-authored-by: OpenAI Codex \<codex@openai.com>\` trailer.

@@ -1,0 +1,12 @@
+Step 6 (RED phase ONLY — plain JS only, follow AGENTS.md strictly):\
+Do NOT write any \`/api/bookings/me\` or cancellation implementation code yet. Write ONLY failing Jest + Supertest tests in \`backend/tests/cancellation.test.js\` covering:\
+\- Unauthenticated requests to \`GET /api/bookings/me\` and \`POST /api/bookings/:id/cancel\` return 401\
+\- \`GET /api/bookings/me\`: returns ONLY the logged-in user's bookings (ordered newest first), excluding other users' bookings, and includes event details (\`eventCode\`, \`name\`, \`venue\`, \`category\`, \`eventDate\`), \`tickets\`, \`totalPrice\`, \`bookedAt\`, and \`status\`\
+\- \`POST /api/bookings/:id/cancel\`: booking owner cancels before the event starts (200); booking status becomes \`'cancelled'\` and the event's \`seatsAvailable\` increases by the booking's \`tickets\`\
+\- Rejects cancelling a non-existent booking ID (404)\
+\- Rejects cancelling another user's booking (403) and verifies status and \`seatsAvailable\` are unchanged\
+\- Rejects cancelling after the event has already started (\`event_date <= NOW()\`) (400) and verifies seats are NOT restored\
+\- Rejects cancelling an already cancelled booking (400) and verifies \`seatsAvailable\` does NOT increase a second time\
+\- Concurrency safety test: firing two simultaneous \`Promise.all\` cancel requests on the same confirmed booking lets only ONE succeed (200), rejects the other (400), and restores \`seatsAvailable\` only ONCE\
+\
+Run \`npm test\` to confirm the 5 existing suites stay green and \`cancellation.test.js\` fails (RED). Explain the test cases simply and give me the exact \`git add\` and \`git commit\` command with two blank lines and the \`Co-authored-by: OpenAI Codex \<codex@openai.com>\` trailer.

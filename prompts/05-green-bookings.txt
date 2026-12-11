@@ -1,0 +1,12 @@
+Step 5 (GREEN phase — plain JS only, follow AGENTS.md strictly):\
+Implement the minimal clean code to make all tests in \`backend/tests/bookings.test.js\` pass (while keeping all previous suites green):\
+\- \`validators/bookingValidator.js\` (Zod schemas strictly requiring positive whole integers \`>= 1\` for \`seats\` on add-seats and \`tickets\` on booking, rejecting floats, \`0\`, negatives, and non-numbers with clear 400 errors).\
+\- \`POST /api/events/:id/add-seats\` (\`authenticate\` + \`requireAdmin\`): atomically increments \`seats_available\` in PostgreSQL and returns 200 with the updated event (404 if event not found).\
+\- \`POST /api/events/:id/book\` (\`authenticate\`): wrap inside a PostgreSQL transaction (\`BEGIN\` / \`COMMIT\` / \`ROLLBACK\` with \`client.release()\` in \`finally\`):\
+&#x20; 1\. Atomically decrement seats via \`UPDATE events SET seats_available = seats_available - $1 WHERE id = $2 AND seats_available >= $1 AND event_date > NOW() RETURNING \*\`.\
+&#x20; 2\. If 0 rows are updated, check the event row inside the transaction to throw the exact \`AppError\` (404 if missing, 400 if \`event_date <= NOW()\`, or 400 if insufficient seats).\
+&#x20; 3\. Insert the booking row calculating \`total_price = ($1 \* $2::numeric)\` directly in PostgreSQL \`NUMERIC(10,2)\` (zero JS floating-point math) with status \`'confirmed'\` and return 201 with the booking.\
+\- Safe delete rule on \`DELETE /api/events/:id\`: check for active \`confirmed\` bookings on the event and reject deletion with \`409 Conflict\` (\*"Cannot delete an event with active confirmed bookings"\*).\
+\- Keep clean separation across \`repositories/bookingRepository.js\`, \`services/bookingService.js\`, \`controllers/bookingController.js\`, and wire the new routes cleanly in \`routes/eventRoutes.js\`.\
+\
+Run \`npm test\` to verify ALL test suites pass (GREEN), including the \`Promise.all\` concurrency test. Explain the PostgreSQL transaction, atomic update, and concurrency protection line-by-line in simple English so I can defend it in interviews, then give me the exact \`git add\` and \`git commit\` command with two blank lines and the \`Co-authored-by: OpenAI Codex \<codex@openai.com>\` trailer.
