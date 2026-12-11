@@ -1,4 +1,5 @@
 const eventRepository = require('../repositories/eventRepository');
+const bookingRepository = require('../repositories/bookingRepository');
 const AppError = require('../utils/AppError');
 
 function listUpcomingEvents() {
@@ -35,12 +36,22 @@ async function updateEvent(id, event) {
   return updated;
 }
 
+async function rejectConfirmedBookings(id) {
+  if (await bookingRepository.hasConfirmedBookings(id)) {
+    throw new AppError('Cannot delete an event with active confirmed bookings', 409);
+  }
+}
+
 async function deleteEvent(id) {
+  await rejectConfirmedBookings(id);
+
   let deleted;
   try {
     deleted = await eventRepository.deleteEvent(id);
   } catch (error) {
     if ((error.code === '23001' || error.code === '23503') && error.constraint === 'bookings_event_id_fkey') {
+      // The foreign key also catches a booking committed after the first check.
+      await rejectConfirmedBookings(id);
       throw new AppError('Cannot delete an event with existing bookings', 409);
     }
     throw error;

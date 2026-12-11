@@ -77,4 +77,34 @@ async function deleteEvent(id) {
   return rowCount > 0;
 }
 
-module.exports = { listUpcomingEvents, searchEvents, createEvent, updateEvent, deleteEvent };
+async function addSeats(id, seats) {
+  const { rows: [event] } = await pool.query(
+    `UPDATE events SET seats_available = seats_available + $1
+     WHERE id = $2 RETURNING ${eventColumns}`,
+    [seats, id],
+  );
+  return event;
+}
+
+async function reserveSeats(client, id, tickets) {
+  const { rows: [event] } = await client.query(
+    `UPDATE events SET seats_available = seats_available - $1
+     WHERE id = $2 AND seats_available >= $1 AND event_date > NOW()
+     RETURNING *`,
+    [tickets, id],
+  );
+  return event;
+}
+
+async function findBookingState(client, id) {
+  const { rows: [event] } = await client.query(
+    'SELECT event_date <= NOW() AS started FROM events WHERE id = $1',
+    [id],
+  );
+  return event;
+}
+
+module.exports = {
+  listUpcomingEvents, searchEvents, createEvent, updateEvent, deleteEvent,
+  addSeats, reserveSeats, findBookingState,
+};
