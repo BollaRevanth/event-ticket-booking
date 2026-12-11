@@ -1,0 +1,68 @@
+@import '@fontsource-variable/dm-sans';
+@import '@fontsource-variable/bricolage-grotesque';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'DM Sans Variable', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --color-paper: #f9f7f2;
+  --color-panel: #fffdf8;
+  --color-ink: #24201d;
+  --color-muted: #68605a;
+  --color-line: #e5ddd3;
+  --color-accent: #a63621;
+  --color-accent-hover: #882b1a;
+  --color-accent-soft: #f8e8df;
+  --color-danger: #9b2821;
+}
+
+@layer base {
+  body {
+    @apply min-w-[300px] bg-paper font-sans text-ink antialiased;
+  }
+}
+
+@layer components {
+  .focus-ring {
+    @apply focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent;
+  }
+
+  .auth-layout {
+    @apply gap-7 pt-5 pb-9 sm:gap-9 sm:pt-8 lg:grid-cols-[1.13fr_1fr] lg:gap-12 lg:pt-9 xl:gap-20;
+  }
+
+  .auth-visual img {
+    object-position: center 53%;
+  }
+
+  .auth-shade {
+    background: linear-gradient(180deg, transparent 30%, rgb(20 10 7 / 24%) 52%, rgb(17 8 6 / 83%) 100%);
+  }
+
+  .button {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  .button-primary {
+    @apply bg-accent text-white enabled:hover:bg-accent-hover;
+  }
+
+  .button-secondary {
+    @apply border border-line bg-panel text-ink enabled:hover:border-accent enabled:hover:text-accent;
+  }
+
+  a.button-secondary {
+    @apply hover:border-accent hover:text-accent;
+  }
+
+  .auth-input {
+    @apply h-12 w-full rounded-xl border border-line bg-panel px-3.5 text-[0.94rem] text-ink outline-none transition-colors placeholder:text-[#807870] focus:border-accent focus:ring-2 focus:ring-accent/15 aria-invalid:border-danger;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin,
+  .animate-pulse {
+    animation: none;
+  }
+}
