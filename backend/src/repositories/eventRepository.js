@@ -4,11 +4,50 @@ const eventColumns = `id, event_code AS "eventCode", name, venue, category,
   event_date AS "eventDate", ticket_price AS "ticketPrice",
   seats_available AS "seatsAvailable", created_at AS "createdAt"`;
 
-async function listUpcomingEvents() {
+function substringPattern(value) {
+  return '%' + value.replace(/[\\%_]/g, '\\$&') + '%';
+}
+
+async function searchEvents({ name, venue, category, startDate, endDate, minPrice, maxPrice }) {
+  const conditions = ['event_date > NOW()'];
+  const values = [];
+
+  function parameter(value) {
+    values.push(value);
+    return '$' + values.length;
+  }
+
+  if (name !== undefined) {
+    conditions.push(`name ILIKE ${parameter(substringPattern(name))}`);
+  }
+  if (venue !== undefined) {
+    conditions.push(`venue ILIKE ${parameter(substringPattern(venue))}`);
+  }
+  if (category !== undefined) {
+    conditions.push(`LOWER(category) = LOWER(${parameter(category)})`);
+  }
+  if (startDate !== undefined) {
+    conditions.push(`event_date >= ${parameter(startDate)}`);
+  }
+  if (endDate !== undefined) {
+    conditions.push(`event_date <= ${parameter(endDate)}`);
+  }
+  if (minPrice !== undefined) {
+    conditions.push(`ticket_price >= ${parameter(minPrice)}`);
+  }
+  if (maxPrice !== undefined) {
+    conditions.push(`ticket_price <= ${parameter(maxPrice)}`);
+  }
+
   const { rows } = await pool.query(
-    `SELECT ${eventColumns} FROM events WHERE event_date > NOW() ORDER BY event_date ASC, id ASC`,
+    `SELECT ${eventColumns} FROM events WHERE ${conditions.join(' AND ')} ORDER BY event_date ASC, id ASC`,
+    values,
   );
   return rows;
+}
+
+function listUpcomingEvents() {
+  return searchEvents({});
 }
 
 async function createEvent({ eventCode, name, venue, category, eventDate, ticketPrice, seatsAvailable }) {
@@ -38,4 +77,4 @@ async function deleteEvent(id) {
   return rowCount > 0;
 }
 
-module.exports = { listUpcomingEvents, createEvent, updateEvent, deleteEvent };
+module.exports = { listUpcomingEvents, searchEvents, createEvent, updateEvent, deleteEvent };

@@ -5,6 +5,10 @@ function listUpcomingEvents() {
   return eventRepository.listUpcomingEvents();
 }
 
+function searchEvents(filters) {
+  return eventRepository.searchEvents(filters);
+}
+
 async function saveEvent(event, persist) {
   const eventCode = event.eventCode.trim().toUpperCase();
 
@@ -47,4 +51,4 @@ async function deleteEvent(id) {
   }
 }
 
-module.exports = { listUpcomingEvents, createEvent, updateEvent, deleteEvent };
+module.exports = { listUpcomingEvents, searchEvents, createEvent, updateEvent, deleteEvent };

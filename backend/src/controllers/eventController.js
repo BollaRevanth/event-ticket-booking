@@ -5,6 +5,11 @@ async function listEvents(req, res) {
   res.json({ events });
 }
 
+async function searchEvents(req, res) {
+  const events = await eventService.searchEvents(req.query);
+  res.json({ events });
+}
+
 async function createEvent(req, res) {
   const event = await eventService.createEvent(req.body);
   res.status(201).json({ event });
@@ -20,4 +25,4 @@ async function deleteEvent(req, res) {
   res.json({ message: 'Event deleted' });
 }
 
-module.exports = { listEvents, createEvent, updateEvent, deleteEvent };
+module.exports = { listEvents, searchEvents, createEvent, updateEvent, deleteEvent };
