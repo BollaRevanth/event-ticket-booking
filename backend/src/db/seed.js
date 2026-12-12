@@ -68,8 +68,8 @@ const demoEvents = [
   },
 ];
 
-function unsplashPhoto(photo, width) {
-  return `https://images.unsplash.com/photo-${photo}?auto=format&fit=crop&w=${width}&q=75`;
+function unsplashPhoto(photo, crop) {
+  return `https://images.unsplash.com/photo-${photo}?auto=format&fit=crop&${crop}`;
 }
 
 async function upsertDemoEvent(client, event) {
@@ -93,8 +93,8 @@ async function upsertDemoEvent(client, event) {
          THEN e.event_date + (EXCLUDED.booking_end_date - EXCLUDED.event_date) ELSE e.booking_end_date END`,
     [
       event.code, event.name, event.venue, event.category, event.days, event.price, event.seats,
-      event.description, unsplashPhoto(event.poster, 600), event.featured ?? false, event.artist, event.role,
-      unsplashPhoto(event.portrait, 256), event.salesOpenDays,
+      event.description, unsplashPhoto(event.poster, 'w=600&h=800&q=80'), event.featured ?? false, event.artist, event.role,
+      unsplashPhoto(event.portrait, 'w=256&q=75'), event.salesOpenDays,
     ],
   );
 }

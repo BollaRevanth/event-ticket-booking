@@ -11,7 +11,7 @@ const categories = new Map([
   ['sports', { Icon: Trophy, gradient: 'from-[#203c32] to-[#69865e]' }],
 ]);
 
-export default function EventPoster({ event, className = '', eager = false, background = false, contain = false }) {
+export default function EventPoster({ event, className = '', eager = false, background = false }) {
   const [brokenUrl, setBrokenUrl] = useState(null);
   const { Icon, gradient } = categories.get(event.category?.toLowerCase()) ?? {
     Icon: Ticket, gradient: 'from-[#3a2930] to-[#976b61]',
@@ -26,7 +26,7 @@ export default function EventPoster({ event, className = '', eager = false, back
       )}
       {showImage && (
         <img src={event.imageUrl} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async"
-          className={'absolute inset-0 size-full ' + (contain ? 'object-contain' : 'object-cover')}
+          className="absolute inset-0 block h-full w-full object-cover object-center"
           onError={() => setBrokenUrl(event.imageUrl)} />
       )}
     </div>

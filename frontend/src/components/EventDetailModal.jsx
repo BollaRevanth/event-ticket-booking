@@ -75,7 +75,7 @@ export default function EventDetailModal({ event, now, onBook, onClose }) {
   return (
     <Dialog title={event.name} onClose={onClose} pending={pending} blurred wide>
       <div className="grid gap-6 sm:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] sm:items-start">
-        <EventPoster event={event} contain eager className="mx-auto aspect-[3/4] w-full max-w-52 rounded-2xl sm:max-w-none" />
+        <EventPoster event={event} eager className="mx-auto aspect-[3/4] w-full max-w-52 self-start rounded-2xl sm:max-w-none" />
         <div className="min-w-0">
           <EventTags event={event} />
           {event.description && <p className="my-4 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted">{event.description}</p>}
