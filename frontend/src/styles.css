@@ -112,15 +112,35 @@
   animation: featured-enter 280ms ease-out both;
 }
 
+.featured-ambient {
+  animation: featured-fade 280ms ease-out both;
+}
+
+.featured-progress {
+  animation: featured-progress linear both;
+}
+
 @keyframes featured-enter {
   from { opacity: 0; transform: translateX(0.75rem); }
   to { opacity: 1; transform: translateX(0); }
 }
 
+@keyframes featured-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes featured-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-spin,
   .animate-pulse,
-  .featured-slide {
+  .featured-slide,
+  .featured-ambient,
+  .featured-progress {
     animation: none;
   }
 }
