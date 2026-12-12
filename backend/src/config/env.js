@@ -9,7 +9,7 @@ const envSchema = z.object({
   JWT_SECRET: z.string().refine((value) => value.trim().length > 0, {
     message: 'Must contain a non-whitespace character',
   }),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  PORT: z.coerce.number().int().min(1).max(65535).default(5000),
 });
 
 const result = envSchema.safeParse(process.env);

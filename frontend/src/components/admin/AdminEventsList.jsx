@@ -1,6 +1,7 @@
 import { Armchair, CalendarDays, Pencil, Plus, Ticket, Trash2 } from 'lucide-react';
 import { formatDate, formatMoney } from '../../utils/display.js';
 import { EventTags } from '../EventDetails.jsx';
+import EventPoster from '../EventPoster.jsx';
 
 const columns = ['Event', 'Venue', 'Starts', 'Price', 'Seats', 'Actions'];
 const actions = [
@@ -42,9 +43,15 @@ export default function AdminEventsList({ events, onAction }) {
       <ul aria-label="Upcoming event inventory" className="grid gap-3 lg:gap-0 lg:divide-y lg:divide-line">
         {events.map((event) => (
           <li key={event.id} className="admin-event-row rounded-2xl border border-line bg-panel lg:rounded-none lg:border-0">
-            <div className="col-span-2 min-w-0 lg:col-span-1">
-              <h3 id={'managed-event-' + event.id} className="break-words font-display text-lg leading-tight font-bold tracking-[-0.025em]">{event.name}</h3>
-              <div className="mt-1.5"><EventTags event={event} /></div>
+            <div className="col-span-2 flex min-w-0 items-center gap-3 lg:col-span-1">
+              <EventPoster event={event} className="aspect-[3/4] w-10 shrink-0 rounded-md" />
+              <div className="min-w-0">
+                <h3 id={'managed-event-' + event.id} className="break-words font-display text-lg leading-tight font-bold tracking-[-0.025em]">{event.name}</h3>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <EventTags event={event} />
+                  {event.isFeatured && <span className="state-pill bg-accent-soft text-accent">Featured</span>}
+                </div>
+              </div>
             </div>
             <div className="min-w-0">
               <span className="admin-mobile-label">Venue</span>
@@ -53,6 +60,7 @@ export default function AdminEventsList({ events, onAction }) {
             <div className="min-w-0">
               <span className="admin-mobile-label">Starts</span>
               <time className="text-sm text-muted" dateTime={event.eventDate}>{formatDate(event.eventDate)}</time>
+              <div className="mt-1"><span className="state-pill bg-sky-100 text-sky-950">Upcoming</span></div>
             </div>
             <div>
               <span className="admin-mobile-label">Ticket price</span>

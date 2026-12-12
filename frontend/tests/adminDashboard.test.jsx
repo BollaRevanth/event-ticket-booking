@@ -13,8 +13,26 @@ const concert = {
   eventDate: '2099-12-21T19:35:37.125Z',
   ticketPrice: '19.99',
   seatsAvailable: 12,
+  description: 'A night of acoustic jazz.',
+  imageUrl: 'https://example.com/jazz.jpg',
+  isFeatured: true,
+  artistName: 'Maya Reed',
+  artistRole: 'Pianist',
+  artistImageUrl: 'https://example.com/maya.jpg',
+  bookingStartDate: '2099-12-01T12:00:30.125Z',
+  bookingEndDate: '2099-12-20T20:00:15.125Z',
 };
 const conference = { ...concert, id: 2, eventCode: 'DEV-201', name: 'Developer Summit', category: 'conference' };
+const quartetDetails = {
+  description: 'An evening of chamber jazz.',
+  imageUrl: 'https://example.com/quartet.jpg',
+  isFeatured: true,
+  artistName: 'Jordan Lee',
+  artistRole: 'Bandleader',
+  artistImageUrl: 'https://example.com/jordan.jpg',
+  bookingStartDate: new Date(2099, 11, 1, 9).toISOString(),
+  bookingEndDate: new Date(2099, 11, 17, 18).toISOString(),
+};
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
@@ -72,7 +90,7 @@ test('redirects a regular user away from the admin dashboard', async () => {
   expect(screen.queryByRole('button', { name: 'Create event' })).not.toBeInTheDocument();
 });
 
-test('validates creation, previews the normalized code, and inserts the returned event immediately', async () => {
+test('creates an event with a live poster preview, artist details and a registration window', async () => {
   const user = userEvent.setup();
   let finishRefresh;
   const refresh = new Promise((resolve) => { finishRefresh = resolve; });
@@ -80,6 +98,7 @@ test('validates creation, previews the normalized code, and inserts the returned
   const saved = {
     id: 3, eventCode: 'CON-102', name: 'Evening Quartet', venue: 'Main Hall',
     category: 'concert', eventDate: new Date(2099, 11, 18, 16, 45).toISOString(), ticketPrice: '25.50', seatsAvailable: 15,
+    ...quartetDetails,
   };
   const create = vi.fn(() => json({ event: saved }, 201));
   renderDashboard({ handlers: { 'GET /api/events': getEvents, 'POST /api/events': create } });
@@ -90,6 +109,20 @@ test('validates creation, previews the normalized code, and inserts the returned
   expect(dialog.getByLabelText('Event date and time')).toHaveAccessibleDescription('Enter a valid event date and time.');
   expect(create).not.toHaveBeenCalled();
   fillEventForm(dialog);
+  const metadata = {
+    Description: quartetDetails.description,
+    'Poster image URL': quartetDetails.imageUrl,
+    'Artist name': quartetDetails.artistName,
+    'Artist role': quartetDetails.artistRole,
+    'Artist image URL': quartetDetails.artistImageUrl,
+    'Booking start date': '2099-12-01T09:00',
+    'Booking end date': '2099-12-17T18:00',
+  };
+  for (const [label, value] of Object.entries(metadata)) {
+    fireEvent.change(dialog.getByLabelText(label), { target: { value } });
+  }
+  await user.click(dialog.getByRole('checkbox', { name: 'Promote in Hero Banner' }));
+  expect(dialog.getByRole('figure', { name: 'Poster preview' }).querySelector('img')).toHaveAttribute('src', saved.imageUrl);
   expect(dialog.getByText('Saved as CON-102')).toBeVisible();
   await user.click(dialog.getByRole('button', { name: 'Create event' }));
 
@@ -97,22 +130,26 @@ test('validates creation, previews the normalized code, and inserts the returned
   expect(JSON.parse(create.mock.calls[0][0].body)).toEqual({
     eventCode: 'CON-102', name: 'Evening Quartet', venue: 'Main Hall', category: 'concert',
     eventDate: saved.eventDate, ticketPrice: 25.5, seatsAvailable: 15,
+    ...quartetDetails,
   });
   await screen.findByRole('heading', { name: saved.name });
   const row = rowFor(saved.name);
   expect(row.getByText(saved.eventCode)).toBeVisible();
   expect(row.getByText('$25.50')).toBeVisible();
   expect(row.getByText('15')).toBeVisible();
+  expect(row.getByText('Featured')).toBeVisible();
+  expect(row.getByText('Upcoming')).toBeVisible();
+  expect(row.getByText(saved.name).closest('li').querySelector('img')).toHaveAttribute('src', saved.imageUrl);
   expect(screen.getByText('Event created')).toBeVisible();
   await waitFor(() => expect(getEvents).toHaveBeenCalledTimes(2));
   finishRefresh(json({ events: [saved, concert] }));
 });
 
-test('prefills local date and other event fields, preserving unchanged timestamp precision on save', async () => {
+test('prefills event metadata and edits or clears optional fields while preserving unchanged timestamp precision', async () => {
   const user = userEvent.setup();
   let current = concert;
-  const update = vi.fn(() => {
-    current = { ...concert, name: 'Jazz Night Encore', ticketPrice: '22.50' };
+  const update = vi.fn(({ body }) => {
+    current = { ...concert, ...JSON.parse(body) };
     return json({ event: current });
   });
   renderDashboard({ handlers: {
@@ -129,14 +166,66 @@ test('prefills local date and other event fields, preserving unchanged timestamp
   expect(dialog.getByLabelText('Category')).toHaveValue(concert.category);
   expect(dialog.getByLabelText('Ticket price')).toHaveValue(19.99);
   expect(dialog.getByLabelText('Seats available')).toHaveValue(12);
+  expect(dialog.getByLabelText('Description')).toHaveValue(concert.description);
+  expect(dialog.getByLabelText('Poster image URL')).toHaveValue(concert.imageUrl);
+  expect(dialog.getByLabelText('Artist name')).toHaveValue(concert.artistName);
+  expect(dialog.getByLabelText('Artist role')).toHaveValue(concert.artistRole);
+  expect(dialog.getByLabelText('Artist image URL')).toHaveValue(concert.artistImageUrl);
+  expect(dialog.getByLabelText('Booking start date')).toHaveValue(localInputValue(new Date(concert.bookingStartDate)));
+  expect(dialog.getByLabelText('Booking end date')).toHaveValue(localInputValue(new Date(concert.bookingEndDate)));
+  const featured = dialog.getByRole('checkbox', { name: 'Promote in Hero Banner' });
+  expect(featured).toBeChecked();
+  await user.click(featured);
+  const edits = {
+    Description: 'A late-night acoustic set.',
+    'Poster image URL': 'https://example.com/encore.jpg',
+    'Artist name': 'Maya Reed Quartet',
+    'Artist role': 'Headliner',
+    'Artist image URL': '',
+    'Booking end date': '2099-12-18T19:30',
+  };
+  for (const [label, value] of Object.entries(edits)) {
+    fireEvent.change(dialog.getByLabelText(label), { target: { value } });
+  }
   fireEvent.change(dialog.getByLabelText('Event name'), { target: { value: 'Jazz Night Encore' } });
   fireEvent.change(dialog.getByLabelText('Ticket price'), { target: { value: '22.50' } });
   await user.click(dialog.getByRole('button', { name: 'Save changes' }));
 
   expect(update).toHaveBeenCalledWith(expect.objectContaining({ method: 'PUT', credentials: 'include' }));
-  expect(JSON.parse(update.mock.calls[0][0].body)).toMatchObject({ eventDate: concert.eventDate, ticketPrice: 22.5 });
+  expect(JSON.parse(update.mock.calls[0][0].body)).toMatchObject({
+    eventDate: concert.eventDate, ticketPrice: 22.5, description: edits.Description,
+    imageUrl: edits['Poster image URL'], isFeatured: false, artistName: edits['Artist name'],
+    artistRole: edits['Artist role'], artistImageUrl: null, bookingStartDate: concert.bookingStartDate,
+    bookingEndDate: new Date(2099, 11, 18, 19, 30).toISOString(),
+  });
   expect(await screen.findByRole('heading', { name: current.name })).toBeVisible();
   expect(rowFor(current.name).getByText('$22.50')).toBeVisible();
+  expect(rowFor(current.name).queryByText('Featured')).not.toBeInTheDocument();
+});
+
+test('blocks invalid image URLs and registration windows before calling the API', async () => {
+  const user = userEvent.setup();
+  const create = vi.fn();
+  renderDashboard({ handlers: { 'POST /api/events': create } });
+  const dialog = await openCreate(user);
+  fillEventForm(dialog);
+  const poster = dialog.getByLabelText('Poster image URL');
+  const start = dialog.getByLabelText('Booking start date');
+  const end = dialog.getByLabelText('Booking end date');
+  const save = dialog.getByRole('button', { name: 'Create event' });
+
+  fireEvent.change(poster, { target: { value: 'ftp://example.com/poster.jpg' } });
+  fireEvent.change(start, { target: { value: '2099-12-21T10:00' } });
+  fireEvent.change(end, { target: { value: '2099-12-20T10:00' } });
+  await user.click(save);
+  expect(dialog.queryByRole('figure', { name: 'Poster preview' })).not.toBeInTheDocument();
+  expect(poster).toHaveAccessibleDescription('Enter a valid HTTP or HTTPS URL.');
+  expect(start).toHaveAccessibleDescription('Booking must open before it closes.');
+  expect(end).toHaveAccessibleDescription('Booking must close at or before the event starts.');
+  fireEvent.change(end, { target: { value: '' } });
+  await user.click(save);
+  expect(start).toHaveAccessibleDescription('Booking must open before the event starts.');
+  expect(create).not.toHaveBeenCalled();
 });
 
 test('rejects a fractional seat increment and uses the seat count returned by the API', async () => {
@@ -182,9 +271,13 @@ test('waits for deletion confirmation and removes only the deleted row', async (
   } });
   await screen.findByRole('heading', { name: concert.name });
   await user.click(rowFor(concert.name).getByRole('button', { name: 'Delete' }));
-  const dialog = within(screen.getByRole('dialog', { name: 'Delete this event?' }));
+  const confirmation = screen.getByRole('dialog', { name: 'Delete this event?' });
+  expect(confirmation).toHaveClass('blurred-dialog');
+  await user.click(within(confirmation).getByRole('button', { name: 'Keep event' }));
+  expect(confirmation).not.toBeInTheDocument();
   expect(remove).not.toHaveBeenCalled();
-  await user.click(dialog.getByRole('button', { name: 'Delete event' }));
+  await user.click(rowFor(concert.name).getByRole('button', { name: 'Delete' }));
+  await user.click(within(screen.getByRole('dialog', { name: 'Delete this event?' })).getByRole('button', { name: 'Delete event' }));
 
   expect(remove).toHaveBeenCalledWith(expect.objectContaining({ method: 'DELETE', credentials: 'include' }));
   expect(await screen.findByText('Event deleted')).toBeVisible();
