@@ -1,0 +1,17 @@
+.modal-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #b8aaa0 transparent;
+}
+
+.modal-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modal-scroll::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: #b8aaa0;
+}
+
+.modal-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #958478;
+}

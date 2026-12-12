@@ -79,22 +79,6 @@
     @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold;
   }
 
-  .action-dialog {
-    @apply fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-[1.5rem] border border-line bg-panel text-ink shadow-2xl;
-  }
-
-  .action-dialog::backdrop {
-    @apply bg-stone-950/55 backdrop-blur-[2px];
-  }
-
-  .blurred-dialog::backdrop {
-    @apply bg-slate-950/60 backdrop-blur-md;
-  }
-
-  .wide-dialog {
-    @apply max-w-4xl;
-  }
-
   .action-error {
     @apply rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger;
   }
@@ -112,10 +96,6 @@
   animation: featured-enter 280ms ease-out both;
 }
 
-.featured-ambient {
-  animation: featured-fade 280ms ease-out both;
-}
-
 .featured-progress {
   animation: featured-progress linear both;
 }
@@ -123,11 +103,6 @@
 @keyframes featured-enter {
   from { opacity: 0; transform: translateX(0.75rem); }
   to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes featured-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 
 @keyframes featured-progress {
@@ -139,7 +114,6 @@
   .animate-spin,
   .animate-pulse,
   .featured-slide,
-  .featured-ambient,
   .featured-progress {
     animation: none;
   }

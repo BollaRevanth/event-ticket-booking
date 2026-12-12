@@ -76,9 +76,18 @@ export default function EventFormModal({ event, onSave, onClose }) {
   }
 
   return (
-    <Dialog title={editing ? 'Edit event' : 'Create event'} onClose={onClose} pending={pending} wide>
-      <form className="mt-4 space-y-4" onSubmit={handleSubmit} noValidate aria-busy={pending}>
-        {error && <p className="action-error" role="alert">{error}</p>}
+    <Dialog title={editing ? 'Edit event' : 'Create event'} onClose={onClose} pending={pending}
+      onSubmit={handleSubmit} wide footer={(
+        <>
+          {error && <p className="action-error w-full" role="alert">{error}</p>}
+          <button type="button" className="button button-secondary" onClick={onClose} disabled={pending}>Cancel</button>
+          <button type="submit" className="button button-primary" disabled={pending}>
+            {pending ? <LoaderCircle className="animate-spin" size={17} aria-hidden="true" /> : <SubmitIcon size={17} aria-hidden="true" />}
+            {pending ? 'Saving…' : editing ? 'Save changes' : 'Create event'}
+          </button>
+        </>
+      )}>
+      <div className="space-y-4">
         <fieldset className="grid min-w-0 gap-x-3 gap-y-3 sm:grid-cols-2" disabled={pending}>
           {fields.map((field) => renderField({ ...field, required: true },
             field.name === 'eventDate' ? 'Times entered in ' + timezone + '.'
@@ -107,14 +116,7 @@ export default function EventFormModal({ event, onSave, onClose }) {
           {registrationFields.map((field) => renderField({ ...field, type: 'datetime-local' }))}
           <p className="text-xs text-muted sm:col-span-2">Times entered in {timezone}. Leave either field blank to leave that side of the window open.</p>
         </fieldset>
-        <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
-          <button type="button" className="button button-secondary" onClick={onClose} disabled={pending}>Cancel</button>
-          <button type="submit" className="button button-primary" disabled={pending}>
-            {pending ? <LoaderCircle className="animate-spin" size={17} aria-hidden="true" /> : <SubmitIcon size={17} aria-hidden="true" />}
-            {pending ? 'Saving…' : editing ? 'Save changes' : 'Create event'}
-          </button>
-        </div>
-      </form>
+      </div>
     </Dialog>
   );
 }

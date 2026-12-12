@@ -73,7 +73,22 @@ export default function EventDetailModal({ event, now, onBook, onClose }) {
   }
 
   return (
-    <Dialog title={event.name} onClose={onClose} pending={pending} blurred wide>
+    <Dialog title={event.name} onClose={onClose} pending={pending} onSubmit={submit} wide footer={(
+      <>
+        {error && <p className="action-error w-full" role="alert">{error}</p>}
+        {unavailable && <p className="w-full text-sm font-semibold text-danger" id="booking-unavailable">{unavailable}</p>}
+        <div className="mr-auto flex flex-wrap items-baseline gap-x-2 text-sm font-bold">
+          <span>Estimated total</span>
+          <output htmlFor="ticket-count" className="font-display text-xl">{validCount ? formatMoney(estimate) : '—'}</output>
+        </div>
+        <button type="button" className="button button-secondary" onClick={onClose} disabled={pending}>Cancel</button>
+        <button type="submit" className="button button-primary" disabled={pending || Boolean(unavailable)}
+          aria-describedby={unavailable ? 'booking-unavailable' : undefined}>
+          {pending ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <Ticket size={17} aria-hidden="true" />}
+          {pending ? 'Booking…' : 'Book Tickets'}
+        </button>
+      </>
+    )}>
       <div className="grid gap-6 sm:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] sm:items-start">
         <EventPoster event={event} eager className="mx-auto aspect-[3/4] w-full max-w-52 self-start rounded-2xl sm:max-w-none" />
         <div className="min-w-0">
@@ -82,10 +97,8 @@ export default function EventDetailModal({ event, now, onBook, onClose }) {
           <div className="mt-3"><EventDetails event={event} /></div>
           <RegistrationWindow event={event} />
           <Artist key={event.artistImageUrl} event={event} />
-          <form className="mt-5 grid gap-3 rounded-xl border border-line bg-paper p-4" onSubmit={submit} noValidate aria-busy={pending}>
+          <div className="mt-5 grid gap-3 rounded-xl border border-line bg-paper p-4">
             <p className="text-sm font-semibold">{event.seatsAvailable} seats available · {formatMoney(event.ticketPrice)} per ticket</p>
-            {error && <p className="action-error" role="alert">{error}</p>}
-            {unavailable && <p className="text-sm font-semibold text-danger" id="booking-unavailable">{unavailable}</p>}
             <fieldset disabled={pending || Boolean(unavailable)} className="min-w-0">
               <label className="mb-1 block text-sm font-bold" htmlFor="ticket-count">Number of tickets</label>
               <div className="flex items-center gap-2">
@@ -97,16 +110,7 @@ export default function EventDetailModal({ event, now, onBook, onClose }) {
                   disabled={quantity >= event.seatsAvailable || !validCount} onClick={() => changeTickets(quantity + 1)}><Plus size={16} /></button>
               </div>
             </fieldset>
-            <div className="flex items-center justify-between border-t border-line pt-3 text-sm font-bold">
-              <span>Estimated total</span>
-              <output htmlFor="ticket-count" className="font-display text-xl">{validCount ? formatMoney(estimate) : '—'}</output>
-            </div>
-            <button type="submit" className="button button-primary w-full" disabled={pending || Boolean(unavailable)}
-              aria-describedby={unavailable ? 'booking-unavailable' : undefined}>
-              {pending ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <Ticket size={17} aria-hidden="true" />}
-              {pending ? 'Booking…' : 'Book Tickets'}
-            </button>
-          </form>
+          </div>
         </div>
       </div>
     </Dialog>

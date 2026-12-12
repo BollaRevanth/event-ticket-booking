@@ -4,7 +4,7 @@ import Dialog from './Dialog.jsx';
 export default function ConfirmModal({ title, children, onCancel, onConfirm, confirmLabel,
   cancelLabel = 'Cancel', loadingLabel, isLoading, error, disabled }) {
   return (
-    <Dialog title={title} onClose={onCancel} pending={isLoading} blurred>
+    <Dialog title={title} onClose={onCancel} pending={isLoading}>
       {children && <div className="text-sm leading-relaxed text-muted">{children}</div>}
       {error && <p className="action-error mt-4" role="alert">{error}</p>}
       <div className="mt-6 flex flex-wrap justify-end gap-2">

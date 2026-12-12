@@ -272,9 +272,14 @@ test('waits for deletion confirmation and removes only the deleted row', async (
   await screen.findByRole('heading', { name: concert.name });
   await user.click(rowFor(concert.name).getByRole('button', { name: 'Delete' }));
   const confirmation = screen.getByRole('dialog', { name: 'Delete this event?' });
-  expect(confirmation).toHaveClass('blurred-dialog');
-  await user.click(within(confirmation).getByRole('button', { name: 'Keep event' }));
+  expect(confirmation.parentElement).toBe(document.body);
+  await user.click(confirmation.querySelector('.modal-backdrop'));
   expect(confirmation).not.toBeInTheDocument();
+  expect(remove).not.toHaveBeenCalled();
+  await user.click(rowFor(concert.name).getByRole('button', { name: 'Delete' }));
+  const reopenedConfirmation = screen.getByRole('dialog', { name: 'Delete this event?' });
+  await user.click(within(reopenedConfirmation).getByRole('button', { name: 'Keep event' }));
+  expect(reopenedConfirmation).not.toBeInTheDocument();
   expect(remove).not.toHaveBeenCalled();
   await user.click(rowFor(concert.name).getByRole('button', { name: 'Delete' }));
   await user.click(within(screen.getByRole('dialog', { name: 'Delete this event?' })).getByRole('button', { name: 'Delete event' }));

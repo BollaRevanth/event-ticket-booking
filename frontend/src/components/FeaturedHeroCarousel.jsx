@@ -5,8 +5,19 @@ import eventAvailability from '../utils/eventAvailability.js';
 import EventPoster from './EventPoster.jsx';
 
 const slideDuration = 4500;
-const arrowStyle = 'focus-ring grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-white/15 bg-black/40 text-white backdrop-blur-sm transition-colors hover:bg-black/70';
-const detailsStyle = 'button min-h-10 border border-white/15 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20';
+const glassSurface = 'border border-white/80 bg-white/80 shadow-sm backdrop-blur-md';
+const arrowStyle = glassSurface + ' focus-ring grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-stone-800 transition-colors hover:bg-white';
+const detailsStyle = glassSurface + ' button min-h-10 rounded-full text-stone-800 hover:bg-white';
+
+function AmbientPoster({ imageUrl }) {
+  const [loaded, setLoaded] = useState(false);
+
+  return (
+    <img src={imageUrl} alt="" decoding="async" onLoad={() => setLoaded(true)}
+      className={'pointer-events-none absolute inset-0 h-full w-full scale-115 object-cover object-center blur-2xl saturate-[1.85] brightness-110 transition-opacity duration-700 motion-reduce:transition-none ' +
+        (loaded ? 'opacity-85' : 'opacity-0')} />
+  );
+}
 
 export default function FeaturedHeroCarousel({ events, now, onOpen }) {
   const count = events.length;
@@ -47,17 +58,14 @@ export default function FeaturedHeroCarousel({ events, now, onOpen }) {
 
   const canBook = !eventAvailability(event, now).reason;
   return (
-    <section className="relative isolate overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#090D16] text-white shadow-xl shadow-slate-950/20"
+    <section className="relative isolate overflow-hidden rounded-3xl border border-stone-300/60 bg-linear-to-br from-[#F2E5D7] via-[#ECE0D3] to-[#E5D3C5] text-stone-900 shadow-[0_20px_50px_-18px_rgba(58,36,24,0.20)] ring-1 ring-white/70 ring-inset"
       aria-label="Featured events" aria-roledescription="carousel"
       onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
       <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-        {event.imageUrl && (
-          <div key={event.id} className="featured-ambient absolute inset-0">
-            <EventPoster event={event} eager background className="absolute inset-0 scale-125 opacity-45 blur-3xl saturate-150" />
-          </div>
-        )}
-        <div className="absolute inset-0 bg-linear-to-t from-slate-950 via-slate-950/85 to-slate-950/35 sm:bg-linear-to-r" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_82%_14%,#6366f141,transparent_52%),radial-gradient(ellipse_at_100%_96%,#f59e0b28,transparent_48%),radial-gradient(ellipse_at_15%_5%,#8b5cf626,transparent_50%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_30%,rgba(184,59,34,0.38),transparent_55%),radial-gradient(circle_at_60%_85%,rgba(234,158,76,0.35),transparent_55%)]" />
+        {event.imageUrl && <AmbientPoster key={event.imageUrl} imageUrl={event.imageUrl} />}
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(105deg,rgba(255,251,246,0.92)_0%,rgba(255,251,246,0.74)_38%,rgba(255,251,246,0.18)_68%,rgba(255,251,246,0.04)_100%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-[#FAF5EE]/75 via-transparent to-transparent" />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(5rem,34%)] items-center gap-4 p-5 sm:gap-10 sm:px-10 sm:py-8 lg:px-14">
         <div className="min-w-0">
@@ -65,23 +73,23 @@ export default function FeaturedHeroCarousel({ events, now, onOpen }) {
             {events.map((featured, index) => (
               <div key={featured.id} aria-hidden={index !== activeIndex}
                 className={'col-start-1 row-start-1 min-w-0 ' + (index === activeIndex ? 'featured-slide' : 'invisible')}>
-                <p className="mb-3 inline-flex rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[0.65rem] font-bold tracking-widest text-amber-300 uppercase shadow-[0_0_1.25rem_#fbbf241a] backdrop-blur-sm">
+                <p className={glassSurface + ' mb-3 inline-flex rounded-full px-2.5 py-1 text-[0.65rem] font-bold tracking-widest text-[#9F2F1A] uppercase'}>
                   Featured event
                 </p>
-                <time dateTime={featured.eventDate} className="block text-xs font-medium text-slate-300 sm:text-sm">{formatDate(featured.eventDate)}</time>
-                <h2 className="mt-2 break-words font-display text-[clamp(1.65rem,5vw,4.4rem)] leading-[1.02] font-bold tracking-tight text-white">{featured.name}</h2>
-                <p className="mt-3 flex items-start gap-1.5 text-sm text-slate-200">
-                  <MapPin className="mt-0.5 shrink-0 text-slate-400" size={15} aria-hidden="true" />
+                <time dateTime={featured.eventDate} className="block text-xs font-medium text-stone-600 sm:text-sm">{formatDate(featured.eventDate)}</time>
+                <h2 className="mt-2 break-words font-display text-[clamp(1.65rem,5vw,4.4rem)] leading-[1.02] font-bold tracking-tight text-stone-900">{featured.name}</h2>
+                <p className="mt-3 flex items-start gap-1.5 text-sm text-stone-600">
+                  <MapPin className="mt-0.5 shrink-0" size={15} aria-hidden="true" />
                   <span className="min-w-0 break-words">{featured.venue}</span>
                 </p>
-                <p className="mt-2 inline-flex flex-wrap items-center gap-x-1.5 rounded-full border border-amber-300/20 bg-amber-300/10 px-2.5 py-1 text-xs font-semibold text-amber-200 sm:text-sm">
-                  {formatMoney(featured.ticketPrice)} <span className="font-normal text-slate-300">per ticket</span>
+                <p className={glassSurface + ' mt-2 inline-flex flex-wrap items-center gap-x-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-stone-900 sm:text-sm'}>
+                  {formatMoney(featured.ticketPrice)} <span className="font-normal text-stone-600">per ticket</span>
                 </p>
               </div>
             ))}
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
-            <button type="button" className="button min-h-10 bg-white text-slate-950 shadow-lg shadow-black/25 transition-transform hover:bg-amber-50 motion-safe:hover:-translate-y-0.5"
+            <button type="button" className="button min-h-10 rounded-full bg-[#B83B22] text-white shadow-sm transition-[background-color,translate] enabled:hover:bg-[#9F2F1A] motion-safe:enabled:hover:-translate-y-0.5"
               disabled={!canBook} onClick={() => onOpen(event)}>
               Book tickets <ArrowUpRight size={16} aria-hidden="true" />
             </button>
@@ -89,7 +97,7 @@ export default function FeaturedHeroCarousel({ events, now, onOpen }) {
           </div>
         </div>
         <EventPoster key={event.id} event={event} eager
-          className="featured-slide aspect-[3/4] w-full max-w-[15rem] justify-self-end rounded-xl shadow-2xl shadow-black/60 ring-1 ring-white/15 sm:rounded-2xl lg:justify-self-center" />
+          className="featured-slide aspect-[3/4] w-full max-w-[15rem] justify-self-end rounded-xl shadow-[0_24px_48px_-12px_rgba(20,14,10,0.42)] ring-2 ring-white/60 sm:rounded-2xl lg:justify-self-center" />
       </div>
       {count > 1 && (
         <div className="flex items-center gap-2 px-5 pb-5 sm:px-10 lg:px-14" role="group" aria-label="Featured event controls">
@@ -98,13 +106,13 @@ export default function FeaturedHeroCarousel({ events, now, onOpen }) {
           <div className="flex flex-wrap items-center">
             {events.map(({ id, name }, index) => (
               <button key={id} type="button" aria-label={'Show ' + name} aria-current={index === activeIndex ? 'true' : undefined}
-                className="focus-ring grid h-8 w-8 cursor-pointer place-items-center rounded-full" onClick={() => selectSlide(index)}>
+                className="focus-ring group grid h-8 w-9 cursor-pointer place-items-center rounded-full" onClick={() => selectSlide(index)}>
                 {index === activeIndex ? (
-                  <span className="h-1.5 w-6 overflow-hidden rounded-full bg-white/25">
-                    <span key={cycle} className="featured-progress block h-full origin-left rounded-full bg-amber-300"
+                  <span className="h-2 w-7 overflow-hidden rounded-full bg-[#B83B22]">
+                    <span key={cycle} className="featured-progress block h-full origin-left rounded-full bg-[#9F2F1A]"
                       style={{ animationDuration: slideDuration + 'ms', animationPlayState: hovering ? 'paused' : 'running' }} />
                   </span>
-                ) : <span className="size-1.5 rounded-full bg-white/45" />}
+                ) : <span className="size-2 rounded-full bg-stone-800/25 group-hover:bg-stone-800/50" />}
               </button>
             ))}
           </div>

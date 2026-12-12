@@ -73,14 +73,14 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:5173](http://localhost:5173). Vite forwards `/api` requests to Express on port `5000`, so the browser sees a same-origin API and can use the session cookie. The login page has **Fill Demo Admin** and **Fill Demo User** buttons.
+Open [localhost:5173](http://localhost:5173). Vite forwards `/api` requests to Express at `http://127.0.0.1:5000`, so the browser sees a same-origin API and can use the session cookie. The login page has **Fill Demo Admin** and **Fill Demo User** buttons.
 
 | Account | Email | Password |
 | --- | --- | --- |
 | Demo Admin | `admin@example.com` | `DemoAdmin123!` |
 | Demo User | `user@example.com` | `DemoUser123!` |
 
-These accounts are for local development. The seed command rejects production mode. For a Vercel deployment, the frontend’s [Vercel config](frontend/vercel.js) uses `BACKEND_ORIGIN` to forward `/api` to an existing backend while preserving the browser’s frontend origin.
+These accounts are for local development. The seed command rejects production mode. For a Vercel deployment, set the project root to `frontend` and replace the placeholder Render hostname in [vercel.json](frontend/vercel.json). Leave `VITE_API_URL` unset so browser requests go through the same-origin `/api` rewrite. The fallback rewrite serves the React app for direct visits to routes such as `/admin`.
 
 ## API reference
 

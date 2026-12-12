@@ -175,7 +175,8 @@ test('validates tickets and updates search results before the catalogue refresh 
   await user.click(await screen.findByRole('button', { name: /view details for city jazz night/i }));
   const modal = screen.getByRole('dialog', { name: concert.name });
   const dialog = within(modal);
-  expect(modal).toHaveClass('blurred-dialog');
+  expect(modal.parentElement).toBe(document.body);
+  expect(modal.querySelector('.modal-backdrop')).toHaveClass('bg-stone-950/55');
   expect(document.body.style.overflow).toBe('hidden');
   expect(dialog.getByText('Maya Lane')).toBeVisible();
   expect(dialog.getByText('Bandleader')).toBeVisible();
