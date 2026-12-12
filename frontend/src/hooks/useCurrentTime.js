@@ -8,8 +8,10 @@ export default function useCurrentTime(events) {
   useEffect(() => {
     const refresh = () => setNow(Date.now());
     const nextStart = events.reduce((next, event) => {
-      const startsAt = Date.parse(event.eventDate);
-      return startsAt > now ? Math.min(next, startsAt) : next;
+      return [event.eventDate, event.bookingStartDate, event.bookingEndDate].reduce((earliest, date) => {
+        const time = Date.parse(date);
+        return time > now ? Math.min(earliest, time) : earliest;
+      }, next);
     }, Infinity);
     const timer = Number.isFinite(nextStart)
       ? window.setTimeout(refresh, Math.min(maxDelay, Math.max(1, nextStart - Date.now())))

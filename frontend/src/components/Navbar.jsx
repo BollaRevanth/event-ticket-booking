@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowUpRight, LogOut, Ticket } from 'lucide-react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import ConfirmModal from './ConfirmModal.jsx';
 
 const navigation = [
   { to: '/events', label: 'Events' },
@@ -14,14 +15,17 @@ export default function Navbar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [pending, setPending] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
   const onRegister = pathname === '/register';
 
   async function handleLogout() {
+    if (pending) return;
     setPending(true);
     setError('');
     try {
       await logout();
+      setConfirming(false);
       navigate('/login', { replace: true });
     } catch (failure) {
       setError(failure.message);
@@ -61,9 +65,10 @@ export default function Navbar() {
                   {user.role}
                 </span>
               </div>
-              <button className="button button-secondary min-h-0 px-2.5 py-2 sm:px-3" type="button" onClick={handleLogout} disabled={pending}>
+              <button className="button button-secondary min-h-0 px-2.5 py-2 sm:px-3" type="button"
+                onClick={() => { setError(''); setConfirming(true); }}>
                 <LogOut size={15} aria-hidden="true" />
-                {pending ? 'Signing out…' : 'Logout'}
+                Logout
               </button>
             </>
           ) : (
@@ -77,7 +82,9 @@ export default function Navbar() {
           )}
         </div>
       </div>
-      {error && <p className="mx-auto max-w-[1440px] px-5 pb-3 text-right text-sm text-danger sm:px-8 lg:px-12" role="alert">{error}</p>}
+      {confirming && <ConfirmModal title="Log out of your account?" confirmLabel="Log out"
+        loadingLabel="Logging out..." isLoading={pending} error={error}
+        onCancel={() => setConfirming(false)} onConfirm={handleLogout} />}
     </header>
   );
 }

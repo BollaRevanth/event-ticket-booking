@@ -63,8 +63,8 @@
     @apply mx-auto max-w-[1344px] px-4 pt-6 pb-12 sm:px-8 sm:pt-9 lg:px-12;
   }
 
-  .browse-hero-overlay {
-    background: linear-gradient(90deg, #271814 12%, #271814 22%, rgb(37 20 15 / 80%) 44%, rgb(32 15 11 / 16%) 100%);
+  .poster-placeholder {
+    background-image: radial-gradient(ellipse at 75% 15%, #ffffff32, transparent 55%), repeating-linear-gradient(132deg, transparent 0 26px, #ffffff13 27px, transparent 28px 50px);
   }
 
   .filter-input {
@@ -87,6 +87,14 @@
     @apply bg-stone-950/55 backdrop-blur-[2px];
   }
 
+  .blurred-dialog::backdrop {
+    @apply bg-slate-950/60 backdrop-blur-md;
+  }
+
+  .wide-dialog {
+    @apply max-w-4xl;
+  }
+
   .action-error {
     @apply rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger;
   }
@@ -100,9 +108,19 @@
   }
 }
 
+.featured-slide {
+  animation: featured-enter 280ms ease-out both;
+}
+
+@keyframes featured-enter {
+  from { opacity: 0; transform: translateX(0.75rem); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-spin,
-  .animate-pulse {
+  .animate-pulse,
+  .featured-slide {
     animation: none;
   }
 }

@@ -1,12 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-export default function useRemoteList(load, key = '') {
-  const [result, setResult] = useState({ key: null, items: [], error: '' });
+const emptyResult = { key: null, items: [], error: '', loadedItems: null };
+
+export default function useRemoteList(load, key = '', { enabled = true, keepPrevious = false } = {}) {
+  const [result, setResult] = useState(emptyResult);
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
   const activeRequest = useRef(null);
 
   useEffect(() => {
+    if (!enabled) {
+      setResult(emptyResult);
+      setLoading(true);
+      return;
+    }
     const controller = new AbortController();
     activeRequest.current = controller;
     setLoading(true);
@@ -14,11 +21,11 @@ export default function useRemoteList(load, key = '') {
     async function fetchList() {
       try {
         const items = await load({ key, signal: controller.signal });
-        if (!controller.signal.aborted) setResult({ key, items, error: '' });
+        if (!controller.signal.aborted) setResult({ key, items, error: '', loadedItems: items });
       } catch (error) {
         if (!controller.signal.aborted) {
           setResult((previous) => ({
-            key, items: previous.key === key ? previous.items : [], error: error.message,
+            ...previous, key, items: keepPrevious || previous.key === key ? previous.items : [], error: error.message,
           }));
         }
       } finally {
@@ -28,22 +35,24 @@ export default function useRemoteList(load, key = '') {
 
     fetchList();
     return () => controller.abort();
-  }, [key, load, revision]);
+  }, [enabled, keepPrevious, key, load, revision]);
 
   function refresh() {
     activeRequest.current?.abort();
     setRevision((value) => value + 1);
   }
 
-  function updateItems(update) {
+  const updateItems = useCallback((update) => {
     setResult((previous) => ({ ...previous, items: update(previous.items) }));
-  }
+  }, []);
 
   const matches = result.key === key;
   return {
-    items: matches ? result.items : [],
+    items: matches || keepPrevious ? result.items : emptyResult.items,
+    loadedItems: result.loadedItems,
+    hasResult: result.key !== null,
     error: matches ? result.error : '',
-    loading: loading || !matches,
+    loading: enabled && (loading || !matches),
     refresh,
     updateItems,
   };

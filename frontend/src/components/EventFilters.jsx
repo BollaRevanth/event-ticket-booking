@@ -11,7 +11,7 @@ const rangeFields = [
   { name: 'minPrice', label: 'Min price', type: 'number', placeholder: '0.00', min: 0, step: '0.01' },
   { name: 'maxPrice', label: 'Max price', type: 'number', placeholder: 'Any price', min: 0, step: '0.01' },
 ];
-const categories = ['Concert', 'Conference', 'Sports', 'Theatre'];
+const categories = ['Music', 'Comedy', 'Tech', 'Theater', 'Sports'];
 
 export function eventQueryFrom(params) {
   const query = new URLSearchParams();
@@ -39,7 +39,7 @@ function FilterField({ field, params, onChange }) {
   );
 }
 
-export default function EventFilters({ params, onChange, onApply, onClear }) {
+export default function EventFilters({ params, category, onChange, onApply, onClear, onCategory }) {
   return (
     <form className="rounded-[1.5rem] border border-line bg-panel p-4 sm:p-6" aria-label="Event filters"
       onSubmit={(event) => { event.preventDefault(); onApply(); }} noValidate>
@@ -53,6 +53,19 @@ export default function EventFilters({ params, onChange, onApply, onClear }) {
           <X size={15} aria-hidden="true" />
           Clear Filters
         </button>
+      </div>
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Quick categories">
+        {['All', ...categories].map((label) => {
+          const value = label === 'All' ? '' : label;
+          const active = value.toLowerCase() === category.toLowerCase();
+          return (
+            <button key={label} type="button" aria-pressed={active} onClick={() => onCategory(value)}
+              className={'focus-ring rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ' +
+                (active ? 'border-ink bg-ink text-white' : 'border-line bg-paper text-muted hover:border-accent hover:text-accent')}>
+              {label}
+            </button>
+          );
+        })}
       </div>
       <div className="grid gap-3 md:grid-cols-3">
         {textFields.map((field) => <FilterField key={field.name} field={field} params={params} onChange={onChange} />)}

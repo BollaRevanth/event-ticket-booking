@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, test, vi } from 'vitest';
@@ -115,6 +115,12 @@ test('fills the seeded credentials, returns an admin to the requested page, and 
   expect(localStorage.length).toBe(0);
   expect(sessionStorage.length).toBe(0);
   await user.click(screen.getByRole('button', { name: 'Logout' }));
+  const confirmation = await screen.findByRole('dialog', { name: 'Log out of your account?' });
+  expect(logout).not.toHaveBeenCalled();
+  await user.click(within(confirmation).getByRole('button', { name: 'Cancel' }));
+  expect(logout).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Logout' }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Log out' }));
   expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeVisible();
   expect(logout).toHaveBeenCalledWith(expect.objectContaining({ method: 'POST', credentials: 'include' }));
 });

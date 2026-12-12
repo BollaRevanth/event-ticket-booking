@@ -1,58 +1,46 @@
-import { ArrowUpRight, Drama, Music2, Presentation, Ticket, Trophy } from 'lucide-react';
-import { formatMoney, isUpcoming } from '../utils/display.js';
-import { EventDetails, EventTags } from './EventDetails.jsx';
+import { ArrowUpRight, MapPin } from 'lucide-react';
+import { formatDate, formatMoney } from '../utils/display.js';
+import eventAvailability from '../utils/eventAvailability.js';
+import EventPoster from './EventPoster.jsx';
 
-const categoryStyles = new Map([
-  ['concert', { Icon: Music2, tone: 'bg-[#f8dfd4] text-[#8f311f]' }],
-  ['conference', { Icon: Presentation, tone: 'bg-[#e2e9f7] text-[#34558a]' }],
-  ['sports', { Icon: Trophy, tone: 'bg-[#e5eddb] text-[#41612b]' }],
-  ['theatre', { Icon: Drama, tone: 'bg-[#eee4f5] text-[#68447f]' }],
-]);
-
-function availability(event, now) {
-  if (!isUpcoming(event, now)) return { label: 'Event Started', tone: 'bg-stone-100 text-stone-700', disabled: true };
-  if (event.seatsAvailable === 0) return { label: 'Sold Out', tone: 'bg-red-100 text-red-900', disabled: true };
-  if (event.seatsAvailable <= 5) {
-    const label = event.seatsAvailable === 1 ? 'Only 1 seat left' : 'Only ' + event.seatsAvailable + ' seats left';
-    return { label, tone: 'bg-amber-100 text-amber-950', disabled: false };
-  }
-  return { label: event.seatsAvailable + ' seats available', tone: 'bg-green-100 text-green-900', disabled: false };
+function seatLabel(seats) {
+  if (seats === 1) return 'Only 1 seat left';
+  if (seats > 1 && seats <= 5) return 'Only ' + seats + ' seats left';
+  return seats + ' seats available';
 }
 
-export default function EventCard({ event, now, onBook }) {
-  const { Icon, tone } = categoryStyles.get(event.category.toLowerCase()) ?? {
-    Icon: Ticket, tone: 'bg-accent-soft text-accent',
-  };
-  const status = availability(event, now);
+export default function EventCard({ event, now, onOpen }) {
+  const status = eventAvailability(event, now);
+  const seatTone = status.reason ? 'text-muted' : event.seatsAvailable <= 5 ? 'text-amber-900' : 'text-green-800';
 
   return (
-    <article className="flex min-w-0 flex-col rounded-2xl border border-line bg-panel p-4 shadow-[0_3px_10px_#26140b07] sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <span className={'grid size-10 shrink-0 place-items-center rounded-xl ' + tone}>
-          <Icon size={20} aria-hidden="true" />
-        </span>
-        <EventTags event={event} />
+    <article className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_3px_10px_#26140b07]">
+      <div className="relative">
+        <EventPoster event={event} className="aspect-[3/4]" />
+        {status.label && <span className={'state-pill absolute top-3 left-3 ' + status.tone}>{status.label}</span>}
       </div>
-      <h3 className="mb-3 break-words font-display text-[1.55rem] leading-tight font-bold tracking-[-0.045em]">
-        {event.name}
-      </h3>
-      <EventDetails event={event} />
-      <div className="mt-4">
-        <span className={'state-pill ' + status.tone}>{status.label}</span>
-      </div>
-      <div className="mt-auto pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
-          <p>
-            <span className="font-display text-xl font-bold tracking-[-0.04em]">{formatMoney(event.ticketPrice)}</span>
-            <span className="ml-1.5 text-xs text-muted">per ticket</span>
-          </p>
-          <button className="button button-primary min-h-10 px-3" type="button" disabled={status.disabled}
-            aria-label={'Book tickets for ' + event.name} onClick={() => onBook(event)}>
-            Book tickets
-            <ArrowUpRight size={15} aria-hidden="true" />
-          </button>
+      <div className="flex grow flex-col p-4">
+        <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-accent">
+          <span className="capitalize">{event.category}</span>
+          <span className="text-muted">{event.eventCode}</span>
+        </div>
+        <time dateTime={event.eventDate} className="text-xs text-muted">{formatDate(event.eventDate)}</time>
+        <h3 className="mt-1 break-words font-display text-[1.4rem] leading-tight font-bold tracking-[-0.045em]">{event.name}</h3>
+        <p className="mt-2 flex items-center gap-1.5 text-sm text-muted"><MapPin size={14} className="shrink-0" aria-hidden="true" />{event.venue}</p>
+        <div className="mt-auto pt-4">
+          <div className="flex items-end justify-between gap-2 border-t border-line pt-3">
+            <div>
+              <p className="font-display text-xl font-bold">{formatMoney(event.ticketPrice)}</p>
+              <p className={'mt-0.5 text-xs font-semibold ' + seatTone}>{seatLabel(event.seatsAvailable)}</p>
+            </div>
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent group-hover:bg-accent group-hover:text-white">
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </span>
+          </div>
         </div>
       </div>
+      <button className="absolute inset-0 rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
+        type="button" aria-label={'View details for ' + event.name} onClick={() => onOpen(event)} />
     </article>
   );
 }

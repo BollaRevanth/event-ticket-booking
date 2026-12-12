@@ -1,49 +1,82 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarSearch } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { bookEvent, getEvents, searchEvents } from '../api/eventsApi.js';
-import BookTicketsDialog from '../components/BookTicketsDialog.jsx';
 import EventCard from '../components/EventCard.jsx';
+import EventDetailModal from '../components/EventDetailModal.jsx';
 import EventFilters, { eventQueryFrom } from '../components/EventFilters.jsx';
+import FeaturedHeroCarousel from '../components/FeaturedHeroCarousel.jsx';
 import { EmptyState, ListError, ListSkeleton } from '../components/ListFeedback.jsx';
 import SuccessNotice from '../components/SuccessNotice.jsx';
 import useCurrentTime from '../hooks/useCurrentTime.js';
 import useRemoteList from '../hooks/useRemoteList.js';
-import { formatMoney, ticketLabel } from '../utils/display.js';
+import { formatMoney, isUpcoming, ticketLabel } from '../utils/display.js';
 
-const cardGrid = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
+const cardGrid = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
 
-function loadEvents({ key, signal }) {
-  return key ? searchEvents(key, signal) : getEvents(signal);
+function loadEvents({ signal }) {
+  return getEvents(signal);
+}
+
+function loadSearch({ key, signal }) {
+  return searchEvents(key, signal);
 }
 
 export default function EventsPage() {
   const [params, setParams] = useSearchParams();
-  const query = eventQueryFrom(params);
-  const [appliedQuery, setAppliedQuery] = useState(query);
+  const appliedQuery = eventQueryFrom(params);
+  const [draftFilters, setDraftFilters] = useState(() => new URLSearchParams(appliedQuery));
   const [selected, setSelected] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
-  const list = useRemoteList(loadEvents, appliedQuery);
-  const now = useCurrentTime(list.items);
+  const reconcileInventory = useRef(false);
+  const catalogue = useRemoteList(loadEvents);
+  const search = useRemoteList(loadSearch, appliedQuery, { enabled: Boolean(appliedQuery), keepPrevious: true });
+  const list = appliedQuery ? search : catalogue;
+  const items = appliedQuery && search.loading && !search.hasResult ? catalogue.items : list.items;
+  const clockEvents = useMemo(() => [...catalogue.items, ...items], [catalogue.items, items]);
+  const now = useCurrentTime(clockEvents);
+  const updateSearchItems = search.updateItems;
 
   useEffect(() => {
-    if (query === appliedQuery) return;
-    const timer = window.setTimeout(() => setAppliedQuery(query), 300);
-    return () => window.clearTimeout(timer);
-  }, [query, appliedQuery]);
+    setDraftFilters(new URLSearchParams(appliedQuery));
+  }, [appliedQuery]);
+
+  useEffect(() => {
+    if (!catalogue.loadedItems || !reconcileInventory.current) return;
+    reconcileInventory.current = false;
+    const inventory = new Map(catalogue.loadedItems.map((event) => [event.id, event.seatsAvailable]));
+    updateSearchItems((events) => events.map((event) => (
+      inventory.has(event.id) ? { ...event, seatsAvailable: inventory.get(event.id) } : event
+    )));
+  }, [catalogue.loadedItems, updateSearchItems]);
+
+  function refreshInventory() {
+    reconcileInventory.current = true;
+    catalogue.refresh();
+  }
 
   function changeFilter(name, value) {
-    setParams((previous) => {
+    setDraftFilters((previous) => {
       const next = new URLSearchParams(previous);
       if (value) next.set(name, value);
       else next.delete(name);
       return next;
-    }, { replace: true });
+    });
   }
 
-  function clearFilters() {
-    setParams({}, { replace: true });
-    setAppliedQuery('');
+  function applyFilters(filters) {
+    const next = eventQueryFrom(filters);
+    setDraftFilters(new URLSearchParams(next));
+    if (next !== appliedQuery || params.toString() !== next) setParams(next);
+    if (next && next === appliedQuery) search.refresh();
+    if (!next) catalogue.refresh();
+  }
+
+  function chooseCategory(category) {
+    const next = new URLSearchParams(appliedQuery);
+    if (category) next.set('category', category);
+    else next.delete('category');
+    applyFilters(next);
   }
 
   async function handleBooking(event, tickets) {
@@ -51,37 +84,36 @@ export default function EventsPage() {
     try {
       booking = await bookEvent(event.id, tickets);
     } catch (error) {
-      if ([400, 404, 409].includes(error.status)) list.refresh();
+      if ([400, 404, 409].includes(error.status)) refreshInventory();
       throw error;
     }
 
-    list.updateItems((events) => events.map((item) => (
+    const subtractSeats = (events) => events.map((item) => (
       item.id === event.id ? { ...item, seatsAvailable: Math.max(0, item.seatsAvailable - booking.tickets) } : item
-    )));
+    ));
+    catalogue.updateItems(subtractSeats);
+    search.updateItems(subtractSeats);
     setConfirmation({ booking, eventName: event.name });
     setSelected(null);
-    list.refresh();
+    refreshInventory();
   }
 
-  const selectedEvent = selected && (list.items.find((event) => event.id === selected.id) ?? selected);
-  const searching = query !== appliedQuery || list.loading;
+  const selectedEvent = selected && (items.find((event) => event.id === selected.id)
+    ?? catalogue.items.find((event) => event.id === selected.id) ?? selected);
+  const featured = catalogue.items.filter((event) => event.isFeatured === true && isUpcoming(event, now));
+  const clearFilters = () => applyFilters(new URLSearchParams());
 
   return (
     <main className="workspace-page">
-      <section className="browse-hero relative isolate overflow-hidden rounded-[1.75rem] bg-[#271814] text-white">
-        <img className="absolute inset-y-0 right-0 -z-20 h-full w-4/5 object-cover object-[center_48%] sm:w-3/5"
-          src="/images/encore-concert.webp" alt="" />
-        <div className="browse-hero-overlay absolute inset-0 -z-10" />
-        <div className="max-w-xl px-6 py-8 sm:px-10 sm:py-10">
-          <h1 className="font-display text-[clamp(2.85rem,6vw,5.2rem)] leading-none font-bold tracking-[-0.065em]">Events</h1>
-          <p className="mt-3 max-w-xs text-sm leading-relaxed text-orange-50/90 sm:max-w-md sm:text-base">
-            Explore upcoming concerts, conferences, sports and theatre.
-          </p>
-        </div>
-      </section>
+      <header className="mb-5">
+        <h1 className="font-display text-[clamp(2.55rem,6vw,4.25rem)] leading-none font-bold tracking-[-0.065em]">Events</h1>
+        <p className="mt-2 text-sm text-muted sm:text-base">Find live music, comedy, talks, and more.</p>
+      </header>
+      <FeaturedHeroCarousel events={featured} now={now} onOpen={setSelected} />
 
       <div className="mt-5">
-        <EventFilters params={params} onChange={changeFilter} onApply={() => setAppliedQuery(query)} onClear={clearFilters} />
+        <EventFilters params={draftFilters} category={params.get('category') ?? ''} onChange={changeFilter}
+          onApply={() => applyFilters(draftFilters)} onClear={clearFilters} onCategory={chooseCategory} />
       </div>
 
       {confirmation && (
@@ -97,25 +129,27 @@ export default function EventsPage() {
             {appliedQuery ? 'Search results' : 'Upcoming events'}
           </h2>
           <span className="text-sm text-muted" role="status">
-            {searching ? 'Updating events…' : !list.error && (list.items.length === 1 ? '1 event' : list.items.length + ' events')}
+            {list.loading && items.length > 0 ? <span className="state-pill bg-accent-soft text-accent">Updating...</span>
+              : !list.loading && !list.error && (items.length === 1 ? '1 event' : items.length + ' events')}
           </span>
         </div>
-        {list.error && <ListError title="Could not load events" error={list.error} retry={list.refresh} loading={list.loading} />}
-        {list.loading && !list.items.length && !list.error && <ListSkeleton label="Loading events" gridClass={cardGrid} />}
-        {!list.loading && !list.items.length && !list.error && (
+        {list.error && (appliedQuery ? <p className="action-error" role="alert">{list.error}</p>
+          : <ListError title="Could not load events" error={list.error} retry={list.refresh} loading={list.loading} />)}
+        {list.loading && !items.length && !list.error && <ListSkeleton label="Loading events" gridClass={cardGrid} />}
+        {!list.loading && !items.length && !list.error && (
           <EmptyState title={appliedQuery ? 'No matching events' : 'No upcoming events'} Icon={CalendarSearch}
             description={appliedQuery ? 'Try a different name, date or price range.' : 'New events will appear here as soon as they are scheduled.'}>
             {appliedQuery && <button className="button button-secondary" type="button" onClick={clearFilters}>Show all events</button>}
           </EmptyState>
         )}
-        {list.items.length > 0 && (
-          <div className={cardGrid}>
-            {list.items.map((event) => <EventCard key={event.id} event={event} now={now} onBook={setSelected} />)}
+        {items.length > 0 && (
+          <div className={cardGrid + ' transition-opacity ' + (list.loading ? 'opacity-70' : 'opacity-100')}>
+            {items.map((event) => <EventCard key={event.id} event={event} now={now} onOpen={setSelected} />)}
           </div>
         )}
       </section>
 
-      {selectedEvent && <BookTicketsDialog key={selectedEvent.id} event={selectedEvent} now={now}
+      {selectedEvent && <EventDetailModal key={selectedEvent.id} event={selectedEvent} now={now}
         onBook={handleBooking} onClose={() => setSelected(null)} />}
     </main>
   );

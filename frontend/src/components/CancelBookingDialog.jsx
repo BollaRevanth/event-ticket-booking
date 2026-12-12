@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { LoaderCircle } from 'lucide-react';
 import { isUpcoming, ticketLabel } from '../utils/display.js';
-import Dialog from './Dialog.jsx';
+import ConfirmModal from './ConfirmModal.jsx';
 
 export default function CancelBookingDialog({ booking, now, onCancel, onClose }) {
   const [pending, setPending] = useState(false);
@@ -27,19 +26,12 @@ export default function CancelBookingDialog({ booking, now, onCancel, onClose })
   }
 
   return (
-    <Dialog title="Cancel this booking?" onClose={onClose} pending={pending}>
-      <p className="text-sm leading-relaxed text-muted">
+    <ConfirmModal title="Cancel this booking?" onCancel={onClose} onConfirm={handleConfirm}
+      isLoading={pending} loadingLabel="Cancelling…" cancelLabel="Keep booking" confirmLabel="Confirm cancellation"
+      error={error || unavailable} disabled={Boolean(unavailable)}>
+      <p>
         Cancelling releases {ticketLabel(booking.tickets)} for <strong className="text-ink">{booking.name}</strong>.
       </p>
-      {error && <p className="action-error mt-4" role="alert">{error}</p>}
-      {unavailable && !error && <p className="action-error mt-4" role="alert">{unavailable}</p>}
-      <div className="mt-6 flex flex-wrap justify-end gap-2">
-        <button className="button button-secondary" type="button" onClick={onClose} disabled={pending}>Keep booking</button>
-        <button className="button button-primary" type="button" onClick={handleConfirm} disabled={pending || Boolean(unavailable)}>
-          {pending && <LoaderCircle className="animate-spin" size={17} aria-hidden="true" />}
-          {pending ? 'Cancelling…' : 'Confirm cancellation'}
-        </button>
-      </div>
-    </Dialog>
+    </ConfirmModal>
   );
 }
