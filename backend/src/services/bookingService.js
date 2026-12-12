@@ -28,7 +28,13 @@ async function bookingRejection(client, eventId) {
     return new AppError('Event not found', 404);
   }
   if (event.started) {
-    return new AppError('Cannot book tickets for an event that has already started', 400);
+    return new AppError('Cannot book tickets for a past event', 400);
+  }
+  if (event.notOpen) {
+    return new AppError('Ticket sales have not opened yet', 400);
+  }
+  if (event.closed) {
+    return new AppError('Registration for this event has closed', 400);
   }
   return new AppError('Not enough seats available', 400);
 }

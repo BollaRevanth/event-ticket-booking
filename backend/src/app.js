@@ -2,6 +2,7 @@ const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
+const compression = require('compression');
 const AppError = require('./utils/AppError');
 const errorHandler = require('./middleware/errorHandler');
 const authRateLimiter = require('./middleware/rateLimiter');
@@ -10,7 +11,9 @@ const eventRoutes = require('./routes/eventRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
 
 const app = express();
+app.set('trust proxy', 1);
 
+app.use(compression());
 app.use(helmet());
 app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true }));
 app.use(cookieParser());

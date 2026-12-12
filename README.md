@@ -13,9 +13,9 @@ Encore is a full-stack ticket booking application. Attendees can browse upcoming
 
 - **Clear backend layers.** Routes declare authorization and validation, controllers handle HTTP requests and responses, services apply business rules and coordinate transactions, and repositories own SQL. The frontend keeps HTTP requests in API helpers so pages can focus on UI and state.
 - **Cookie authentication with Bearer support.** Login sets a JWT in an `HttpOnly`, `SameSite=Lax` cookie with `Secure` enabled in production. It also returns the token for API clients using an `Authorization: Bearer <token>` header. The SPA restores its session through `GET /api/auth/me` and keeps only the user in its auth state. Public registration always creates a `USER`, and admin authorization checks the current role in PostgreSQL.
-- **Parameterized SQL and six targeted indexes.** User values are bound as parameters, including in searches that assemble optional conditions. The schema adds a unique index on `LOWER(event_code)` for case-insensitive codes, plus indexes on `event_date`, `(category, event_date)`, `ticket_price`, `(user_id, booked_at DESC)`, and `bookings.event_id` for event queries, booking history, and event-to-booking lookups.
+- **Parameterized SQL and targeted indexes.** User values are bound as parameters, including in searches that assemble optional conditions. The six original indexes cover `LOWER(event_code)` uniqueness, `event_date`, `(category, event_date)`, `ticket_price`, `(user_id, booked_at DESC)`, and `bookings.event_id`. A partial date index covers featured events.
 - **Atomic booking and cancellation.** Booking deducts seats with one conditional `UPDATE` that checks availability and the event start time. PostgreSQL serializes competing updates on the event row, and the seat deduction and booking insert commit together. Cancellation locks the booking with `SELECT ... FOR UPDATE`, checks ownership and status, and changes the status and restores seats in one transaction. A second cancellation waits, then sees the cancelled status and leaves the seat count alone.
-- **Database time and exact prices.** Events use `TIMESTAMPTZ`, and PostgreSQL `NOW()` determines whether booking or cancellation is still allowed. PostgreSQL computes and stores each booking total as `NUMERIC(10,2)`. That total stays fixed if an admin later changes the event price.
+- **Database time and exact prices.** Events use `TIMESTAMPTZ`. PostgreSQL `NOW()` checks the event start and optional registration window inside the atomic seat update. Registration opens at its start time and closes at its end time. PostgreSQL computes and stores each booking total as `NUMERIC(10,2)`, so later price edits preserve past totals.
 - **Safe event deletion.** The service returns `409 Conflict` for active confirmed bookings. The `ON DELETE RESTRICT` foreign key provides a database-level guard and preserves cancelled booking history as well.
 
 ## Quick start
@@ -55,7 +55,13 @@ npm run seed
 npm run dev
 ```
 
-The seed applies the schema and adds the demo accounts and six events. Running it again preserves existing demo rows. The API health endpoint is [localhost:5000/api/health](http://localhost:5000/api/health).
+The seed applies the schema and creates or updates eight demo events, including four featured events. Rerunning it preserves event IDs, prices, seat counts, and existing registration windows. On a fresh seed, one event opens registration three days later. The API health endpoint is [localhost:5000/api/health](http://localhost:5000/api/health).
+
+To upgrade an existing Docker volume without seeding demo data, apply the idempotent schema from the repository root.
+
+```powershell
+Get-Content -Raw backend/src/db/schema.sql | docker compose exec -T postgres psql -U postgres -d event_booking -v ON_ERROR_STOP=1
+```
 
 ### 3. Start the frontend
 
@@ -97,7 +103,7 @@ Use a login cookie or send `Authorization: Bearer <token>` for authenticated req
 | GET | `/api/bookings/me` | Signed in | List the current user’s bookings with event details, newest first. |
 | POST | `/api/bookings/:id/cancel` | Booking owner | Cancel a confirmed booking before the event starts and restore its seats. |
 
-**Event payload:** `eventCode`, `name`, `venue`, `category`, `eventDate` (ISO timestamp with time zone), `ticketPrice`, and `seatsAvailable`. Event codes are trimmed and uppercased before storage.
+**Event payload:** `eventCode`, `name`, `venue`, `category`, `eventDate` (ISO timestamp with time zone), `ticketPrice`, and `seatsAvailable`. Optional fields are `description`, `imageUrl`, `isFeatured`, `artistName`, `artistRole`, `artistImageUrl`, `bookingStartDate`, and `bookingEndDate`. Image URLs use HTTP(S). Omitted optional fields keep their existing values on update, and explicit `null` clears nullable fields. Event codes are trimmed and uppercased. The registration window must start before the event, end at or before the event, and have its start before its end when both are supplied.
 
 **Search query:** `name`, `venue`, `category`, `startDate`, `endDate`, `minPrice`, and `maxPrice` are optional. Name and venue are case-insensitive substring matches. Category is a case-insensitive exact match. Date and price bounds are inclusive, with date-only values covering UTC calendar days.
 
@@ -122,6 +128,16 @@ npm run build
 ```
 
 Frontend tests mock API responses and use jsdom. The production bundle goes to `frontend/dist/`. On every push, [GitHub Actions](.github/workflows/ci.yml) runs two independent jobs. The backend job uses a PostgreSQL 17 service that creates `event_booking_test`. The frontend job runs Vitest and builds the SPA.
+
+## Scaling & High-Concurrency Design
+
+Today, PostgreSQL is the source of truth for bookings and inventory. Express compresses eligible responses. The backend defaults to 20 connections per process via `DB_POOL_MAX`, with 30-second idle, five-second connection, and ten-second statement timeouts. Production uses TLS for PostgreSQL with certificate verification disabled for the configured provider. Place Express behind one trusted reverse proxy and restrict direct access to the backend so forwarded client addresses come from that proxy. [Express proxy configuration](https://expressjs.com/guide/behind-proxies/)
+
+- **Pool across replicas.** Put PgBouncer in transaction-pooling mode in front of PostgreSQL when scaling API replicas. Budget connections across all replicas and workers, and keep booking transactions short.
+- **Queue flash sales.** With 2,000+ users competing for 200 seats, admit buyers in bounded batches. A Redis Lua script could atomically check available capacity, decrement it, and record a short-lived reservation. Expire abandoned holds and release them once. Persist confirmed bookings in PostgreSQL, with its conditional seat update as the final guard.
+- **Deduplicate writes.** Accept an `Idempotency-Key` scoped to the user and operation. Persist the request fingerprint and result in the booking transaction so retries replay the recorded result. Reject reuse of a key with a different payload.
+- **Keep reads cheap.** Add cursor pagination by event date and ID. Cache short-lived catalog and search responses, invalidate affected entries after updates, and verify availability against PostgreSQL when booking.
+- **Share rate limits.** A Redis-backed rate limiter could enforce the same per-user and per-IP limits across replicas. PgBouncer, Redis, request deduplication, and caching are proposed scaling steps.
 
 ## My AI Usage
 

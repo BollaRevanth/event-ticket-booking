@@ -1,6 +1,8 @@
 const eventRepository = require('../repositories/eventRepository');
 const bookingRepository = require('../repositories/bookingRepository');
 const AppError = require('../utils/AppError');
+const withTransaction = require('../db/withTransaction');
+const { registrationDateIssues } = require('../validators/eventValidator');
 
 function listUpcomingEvents() {
   return eventRepository.listUpcomingEvents();
@@ -28,12 +30,17 @@ function createEvent(event) {
 }
 
 async function updateEvent(id, event) {
-  const updated = await saveEvent(event, (normalized) => eventRepository.updateEvent(id, normalized));
-
-  if (!updated) {
-    throw new AppError('Event not found', 404);
-  }
-  return updated;
+  return withTransaction(async (client) => {
+    const current = await eventRepository.getById(id, client);
+    if (!current) {
+      throw new AppError('Event not found', 404);
+    }
+    const issues = registrationDateIssues({ ...current, ...event });
+    if (issues.length) {
+      throw new AppError(issues.map(({ path, message }) => path[0] + ': ' + message).join('; '), 400);
+    }
+    return saveEvent(event, (normalized) => eventRepository.updateEvent(id, normalized, client));
+  });
 }
 
 async function rejectConfirmedBookings(id) {
