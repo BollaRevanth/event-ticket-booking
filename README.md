@@ -2,12 +2,61 @@
 
 Encore is a full-stack ticket booking application. Attendees can browse upcoming events, search and filter the catalog, book tickets, and cancel their own bookings before an event starts. Admins can create and edit events, add seats, and delete events that have no booking references.
 
-## Tech stack
+## Live Demo
 
-- **Backend** · Node.js and Express in CommonJS JavaScript, with Zod validation, bcrypt password hashing, and JWT authentication.
-- **Database** · PostgreSQL 17 via a `pg.Pool`, parameterized SQL, and explicit database transactions.
-- **Frontend** · React, React Router, Vite, and Tailwind CSS in JavaScript. The shared Fetch client sends cookies with `credentials: 'include'`.
-- **Tests** · Jest and Supertest against a real PostgreSQL test database. Vitest, jsdom, and React Testing Library cover the frontend.
+[Open Encore on Vercel](https://event-ticket-booking-pied.vercel.app)
+
+| Account | Email | Password |
+| --- | --- | --- |
+| Demo User | `user@example.com` | `DemoUser123!` |
+| Demo Admin | `admin@example.com` | `DemoAdmin123!` |
+
+Use **Fill Demo User** or **Fill Demo Admin** on the login page. These accounts match the [demo seed](./backend/src/db/seed.js) and also work in a freshly seeded local database. The [Render free-tier API](https://encore-event-booking-api.onrender.com) may take about 30 seconds to wake on the first request after being idle.
+
+## Screenshots
+
+### Attendee Experience (USER)
+
+**Hero banner**
+
+Browse featured events and jump straight to event details or booking.
+
+![Encore featured event hero banner](./docs/screenshots/hero-banner.png)
+
+**Events catalog**
+
+Search and filter upcoming events, then compare prices and seat availability.
+
+![Events catalog with search filters and event cards](./docs/screenshots/events-catalog.png)
+
+**Booking modal**
+
+Review event details, choose a ticket quantity, and see the estimated total before booking.
+
+![Ticket booking dialog with event details, ticket quantity, and estimated total](./docs/screenshots/event-booking-model.png)
+
+**My Bookings**
+
+Check booking status and cancel eligible reservations.
+
+![My Bookings page](./docs/screenshots/my-bookings.png)
+
+---
+
+### Admin Experience (ADMIN)
+
+**Admin dashboard**
+
+Create or edit events, add seats, and manage the upcoming events list.
+
+![Admin event management dashboard](./docs/screenshots/admin-dashboard.png)
+
+## Tech Stack & Architecture
+
+- **Backend** — Node.js and Express in CommonJS JavaScript, with Zod validation and bcrypt password hashing. The production API runs on Render.
+- **Database** — PostgreSQL 17 in local Docker and CI, with Neon as the production database. The API uses `pg.Pool`, parameterized SQL, and explicit transactions.
+- **Frontend** — React, React Router, Vite, and Tailwind CSS. Vercel serves the SPA and forwards `/api` requests to Render through [frontend/vercel.json](./frontend/vercel.json), so the browser sends the `HttpOnly`, `SameSite=Lax` JWT cookie to a same-origin URL. The shared Fetch client uses `credentials: 'include'`.
+- **Testing and CI** — Jest and Supertest run against PostgreSQL. Vitest, jsdom, and React Testing Library cover the frontend. GitHub Actions runs both suites and builds the frontend on every push.
 
 ## Engineering decisions
 
@@ -18,7 +67,7 @@ Encore is a full-stack ticket booking application. Attendees can browse upcoming
 - **Database time and exact prices.** Events use `TIMESTAMPTZ`. PostgreSQL `NOW()` checks the event start and optional registration window inside the atomic seat update. Registration opens at its start time and closes at its end time. PostgreSQL computes and stores each booking total as `NUMERIC(10,2)`, so later price edits preserve past totals.
 - **Safe event deletion.** The service returns `409 Conflict` for active confirmed bookings. The `ON DELETE RESTRICT` foreign key provides a database-level guard and preserves cancelled booking history as well.
 
-## Quick start
+## Local Setup
 
 Install Node.js **22.12 or newer in the 22.x line**, npm, and Docker with Compose. Run the following from the repository root unless a block changes directories. The examples use PowerShell.
 
@@ -75,12 +124,7 @@ npm run dev
 
 Open [localhost:5173](http://localhost:5173). Vite forwards `/api` requests to Express at `http://127.0.0.1:5000`, so the browser sees a same-origin API and can use the session cookie. The login page has **Fill Demo Admin** and **Fill Demo User** buttons.
 
-| Account | Email | Password |
-| --- | --- | --- |
-| Demo Admin | `admin@example.com` | `DemoAdmin123!` |
-| Demo User | `user@example.com` | `DemoUser123!` |
-
-These accounts are for local development. The seed command rejects production mode. For a Vercel deployment, set the project root to `frontend` and replace the placeholder Render hostname in [vercel.json](frontend/vercel.json). Leave `VITE_API_URL` unset so browser requests go through the same-origin `/api` rewrite. The fallback rewrite serves the React app for direct visits to routes such as `/admin`.
+Use the credentials in [Live Demo](#live-demo) after running the local seed. If you deploy your own copy to Vercel, set the project root to `frontend`, set your API hostname in [frontend/vercel.json](./frontend/vercel.json), and leave `VITE_API_URL` unset to use the same-origin rewrite.
 
 ## API reference
 
@@ -109,7 +153,7 @@ Use a login cookie or send `Authorization: Bearer <token>` for authenticated req
 
 Errors use `{ "error": "..." }`. Common responses include `400` for invalid input or a rejected booking, `401` for missing or invalid authentication, `403` for insufficient permissions, `404` for a missing resource, and `409` for duplicate codes or emails and for blocked event deletion.
 
-## Tests and CI
+## Running Tests
 
 Run the backend commands from `backend/` after installing dependencies and starting PostgreSQL.
 
@@ -129,6 +173,22 @@ npm run build
 
 Frontend tests mock API responses and use jsdom. The production bundle goes to `frontend/dist/`. On every push, [GitHub Actions](.github/workflows/ci.yml) runs two independent jobs. The backend job uses a PostgreSQL 17 service that creates `event_booking_test`. The frontend job runs Vitest and builds the SPA.
 
+## Test Report Summary
+
+| Test run | Passing suites or files | Passing test cases |
+| --- | ---: | ---: |
+| Backend `npm test` (Jest + Supertest) | 7 | 104 |
+| Frontend `npm test` (Vitest) | 4 | 29 |
+
+| Business rule | What the tests verify | Test files |
+| --- | --- | --- |
+| Duplicate event code rejection | Case-insensitive duplicates return `409` on create and update. An event can keep its own code. The admin form displays the conflict. | [events.test.js](./backend/tests/events.test.js), [adminDashboard.test.jsx](./frontend/tests/adminDashboard.test.jsx) |
+| Concurrent last-seat booking protection | Only one request claims the last seats. With 15 simultaneous requests for five seats, exactly five succeed and inventory ends at zero. | [bookings.test.js](./backend/tests/bookings.test.js), [eventMetadata.test.js](./backend/tests/eventMetadata.test.js) |
+| Repeat cancellation handling | Sequential and concurrent repeat attempts return `400` after the first success, and seats are restored once. | [cancellation.test.js](./backend/tests/cancellation.test.js) |
+| Ticket quantity validation | Zero, negative, fractional, non-numeric, and over-capacity quantities are rejected. The API leaves inventory unchanged. | [bookings.test.js](./backend/tests/bookings.test.js), [eventsAndBookings.test.jsx](./frontend/tests/eventsAndBookings.test.jsx) |
+| Authentication and role-based access | Cookie and Bearer authentication work. Anonymous requests are rejected, registration creates regular users, and regular users are blocked from admin event actions and pages. | [auth.test.js](./backend/tests/auth.test.js), [events.test.js](./backend/tests/events.test.js), [bookings.test.js](./backend/tests/bookings.test.js), [auth.test.jsx](./frontend/tests/auth.test.jsx), [adminDashboard.test.jsx](./frontend/tests/adminDashboard.test.jsx) |
+| Registration windows | Booking fails before sales open or after they close, succeeds during the window, and invalid date ordering is rejected. | [eventMetadata.test.js](./backend/tests/eventMetadata.test.js), [adminDashboard.test.jsx](./frontend/tests/adminDashboard.test.jsx) |
+
 ## Scaling & High-Concurrency Design
 
 Today, PostgreSQL is the source of truth for bookings and inventory. Express compresses eligible responses. The backend defaults to 20 connections per process via `DB_POOL_MAX`, with 30-second idle, five-second connection, and ten-second statement timeouts. Production uses TLS for PostgreSQL with certificate verification disabled for the configured provider. Place Express behind one trusted reverse proxy and restrict direct access to the backend so forwarded client addresses come from that proxy. [Express proxy configuration](https://expressjs.com/guide/behind-proxies/)
@@ -141,4 +201,8 @@ Today, PostgreSQL is the source of truth for bookings and inventory. Express com
 
 ## My AI Usage
 
-I directed OpenAI Codex with [AGENTS.md](AGENTS.md) and gave it one scoped step at a time. For backend features I enforced separate **Red → Green → Refactor** phases in the commit history. I used the changes and verification results at each handoff as review checkpoints before committing. The [prompts directory](prompts/) contains the raw, unedited project instructions and step prompts from this session.
+- **OpenAI Codex CLI** helped scaffold the tests and application, implement changes in Red → Green → Refactor steps, and fix bugs found during review. I used [AGENTS.md](./AGENTS.md) to define the repository rules and scoped each task.
+- **Gemini** helped review architecture decisions and provided deployment guidance for Neon, Render, and Vercel.
+- **ChatGPT** helped review the live deployed app for QA.
+
+I directed the requirements and test cases, reviewed the code, and manually verified the changes, test results, and commits. The [unedited prompts and session logs](./prompts/) are available for review.
